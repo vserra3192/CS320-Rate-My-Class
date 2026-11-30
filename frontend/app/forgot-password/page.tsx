@@ -13,7 +13,7 @@ export default function ForgotPasswordPage() {
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('')
     try {
-      const { error } = await createClient().auth.resetPasswordForEmail(email, {
+      const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
       })
       if (error) throw error
