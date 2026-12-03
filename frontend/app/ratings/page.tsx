@@ -3,6 +3,7 @@ import { RatingScale } from "../components/rating-scale";
 import Image from "next/image";
 import Link from "next/link";
 import { Header } from "../components/header";
+import { GuestAccountPrompt } from "../components/guest-account-prompt";
 
 const assetPathPrefix = "/figma";
 const imgArrowLeft = `${assetPathPrefix}/5f02d.svg`;
@@ -45,19 +46,7 @@ export default function ClassDetailStudentView() {
                   Student accounts can rate and comment here. Professors can read; post in Professor view.
                 </p>
               </div>
-              <div className="[word-break:break-word] bg-[#eaf3ec] content-stretch flex flex-col font-normal gap-[10px] items-start not-italic overflow-clip p-[14px] relative rounded-[8px] shrink-0 text-[12px] w-full" data-node-id="25:568" data-name="Guest posting choices">
-                <p className="leading-[1.5] min-w-full relative shrink-0 text-[#174d38] w-[min-content]" data-node-id="25:569">
-                  Guests can read only. Sign in with a student account to post in Student view.
-                </p>
-                <div className="content-stretch flex gap-[16px] items-start leading-[normal] overflow-clip relative shrink-0 text-[#16734c] whitespace-nowrap" data-node-id="25:570" data-name="Account links">
-                  <p className="relative shrink-0" data-node-id="25:571">
-                    Sign in
-                  </p>
-                  <p className="relative shrink-0" data-node-id="25:572">
-                    Create account
-                  </p>
-                </div>
-              </div>
+              <GuestAccountPrompt message="Guests can read only. Sign in with a student account to post in Student view." next="/ratings" />
               <div className="content-stretch flex flex-col gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="25:471" data-name="Selected context">
                 <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="25:472">
                   Class

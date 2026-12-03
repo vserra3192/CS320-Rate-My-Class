@@ -3,6 +3,7 @@ import { RatingScale } from "../../components/rating-scale";
 import Image from "next/image";
 import Link from "next/link";
 import { Header } from "../../components/header";
+import { GuestAccountPrompt } from "../../components/guest-account-prompt";
 
 const assetPathPrefix = "/figma";
 const imgArrowLeft = `${assetPathPrefix}/9361d.svg`;
@@ -45,19 +46,11 @@ export default function ClassDetailProfessorView() {
                   Professors can post class-specific notes, clarifications, and updates here using a professor account. Students can read these comments, but only professors can add new comments.
                 </p>
               </div>
-              <div className="[word-break:break-word] bg-[#eaf3ec] content-stretch flex flex-col font-normal gap-[10px] items-start not-italic overflow-clip p-[14px] relative rounded-[8px] shrink-0 text-[12px] w-full" data-node-id="37:175" data-name="Guest posting choices">
-                <p className="leading-[1.5] min-w-full relative shrink-0 text-[#174d38] w-[min-content]" data-node-id="37:176">
-                  You’re browsing as a guest. Sign in with a professor account to post a comment.
-                </p>
-                <div className="content-stretch flex gap-[16px] items-start leading-[normal] overflow-clip relative shrink-0 text-[#16734c] whitespace-nowrap" data-node-id="37:177" data-name="Account links">
-                  <p className="relative shrink-0" data-node-id="37:178">
-                    Sign in
-                  </p>
-                  <p className="relative shrink-0" data-node-id="37:179">
-                    Create professor account
-                  </p>
-                </div>
-              </div>
+              <GuestAccountPrompt
+                message="You’re browsing as a guest. Sign in with a professor account to post a comment."
+                next="/ratings/professor"
+                createAccountLabel="Create professor account"
+              />
               <div className="content-stretch flex flex-col gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="37:180" data-name="Selected context">
                 <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="37:181">
                   Class
@@ -94,11 +87,11 @@ export default function ClassDetailProfessorView() {
                   Post as professor (account required)
                 </p>
               </div>
-              <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex h-[42px] items-center justify-center overflow-clip px-[18px] relative rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] shrink-0 w-full" data-node-id="37:196" data-name="Action">
-                <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[14px] whitespace-nowrap" data-node-id="37:197">
+              <Link href={{ pathname: "/auth", query: { next: "/ratings/professor" } }} className="bg-white border border-[#dde4dc] border-solid content-stretch flex h-[42px] items-center justify-center overflow-clip px-[18px] relative rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] shrink-0 w-full hover:bg-[#f8faf7]" data-node-id="37:196" data-name="Action">
+                <span className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[14px] whitespace-nowrap" data-node-id="37:197">
                   Sign in with professor account
-                </p>
-              </div>
+                </span>
+              </Link>
             </div>
           </FormLightbox>
         </div>
