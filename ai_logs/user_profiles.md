@@ -13,8 +13,8 @@
 Tool and Model(s) Used: Codex - GPT 6 Luna High
 
 Tokens Used & Dollar Equivalent (if using a free tier, specify how much of your allocation was used):
-79% left (54,371 used / 258K)
-1mo limit: 98% left
+63% left (94,851 used / 258K)
+1mo limit: 95% left
 
 ## Chat Log
 
@@ -83,3 +83,106 @@ Updated [header.tsx](/C:/Users/farde/OneDrive/Desktop/College%20Stuff/320/Rate-M
 
 Added `cursor-pointer` to the profile button in [header.tsx](/C:/Users/farde/OneDrive/Desktop/College%20Stuff/320/Rate-My-Class/frontend/app/components/header.tsx).
 
+> Now create a password reset page. Currently there's a forgot password page wherein if you enter the email id, it sends a reset link to the email id. However the reset link redirects the user back to the homepage. Create a reset password page that allows the user to enter the new password (and a confirm password) and make the reset link sent in the email to point to this new reset page. Consequently the email id should be associated to this new password and the old password must be forgotten. In the current code, there exists a bug where if the user clicks on forgot password and then clicks on the reset link sent in the email, the user is automatically logged in. With the change mentioned above, this bug should also be resolved.
+
+<details><summary>4 previous messages</summary>
+
+> I’ll trace the forgot-password request, callback, and reset page together. The key is to route recovery links to the password form, update the password only from the recovery session, then sign out so the user returns to sign-in instead of staying logged in.
+>
+> <details><summary>Created a file, edited 3 files, deleted a file, ran 3 commands</summary>
+>
+> - Ran `Get-Content frontend\app\forgot-password\page.tsx; Get-Content frontend\app\reset-password\page.tsx; Get-Content frontend\app\auth\callback\route.ts; Get-Content frontend\lib\supabase\client.ts; Get-Content frontend\app\components\auth-card.tsx;`
+> - Ran `Get-Content frontend\proxy.ts; Get-Content frontend\app\reset-password\page.tsx; Get-Content frontend\app\forgot-password\page.tsx;`
+> - Wrote `./frontend/app/forgot-password/page.tsx` (+1 -1)
+> - Wrote `./frontend/app/auth/callback/route.ts` (+7 -6)
+> - Deleted `./frontend/app/reset-password/page.tsx` (+0 -38)
+> - Wrote `./frontend/app/reset-password/page.tsx` (+108 -0)
+> - Ran `Get-Content frontend\app\auth\page.tsx; Get-Content frontend\app\auth\callback\route.ts;`
+> - Wrote `./frontend/app/reset-password/page.tsx` (+1 -5)
+>
+> </details>
+>
+> The reset route already existed, but the callback rejected `/reset-password` and sent recovery links to `/`. I’ve allowed that destination and added recovery-session checks, password confirmation, and a local sign-out after a successful update. I’m reviewing the final changes now.
+>
+> <details><summary>Edited 2 files, ran a command</summary>
+>
+> - Ran `git diff -- frontend/app/forgot-password/page.tsx frontend/app/reset-password/page.tsx frontend/app/auth/callback/route.ts`
+> - Wrote `./frontend/app/auth/callback/route.ts` (+1 -1)
+> - Wrote `./frontend/app/reset-password/page.tsx` (+1 -1)
+>
+> </details>
+</details>
+
+Recovery emails now return to `/reset-password` instead of the homepage. The page checks for a recovery session, lets the user enter and confirm a new password, and signs out the local recovery session after the password is updated. They’ll then need to sign in with the new password.
+
+Updated [forgot-password/page.tsx](/C:/Users/farde/OneDrive/Desktop/College%20Stuff/320/Rate-My-Class/frontend/app/forgot-password/page.tsx), [auth/callback/route.ts](/C:/Users/farde/OneDrive/Desktop/College%20Stuff/320/Rate-My-Class/frontend/app/auth/callback/route.ts), and [reset-password/page.tsx](/C:/Users/farde/OneDrive/Desktop/College%20Stuff/320/Rate-My-Class/frontend/app/reset-password/page.tsx). I didn’t run tests.
+
+> Nice it works now, but you can get rid of the "Return to sign in" button you introduced because there already is a back to sign in button at the top. Another thing you should update is the sign in and create account buttons in the rate this class pop up. Those 2 buttons are currently only text and have no functionality. Route them to the sign in and create account pages respectively
+
+<details><summary>2 previous messages</summary>
+
+> I’ll remove the duplicate sign-in link from the reset success message, then wire the two links in the “Rate this class” popup to the existing sign-in and account-creation routes.
+>
+> <details><summary>Edited 3 files, ran 5 commands</summary>
+>
+> - Ran `Get-Content frontend\app\components\form-lightbox.tsx; rg -n "Sign in|Create account|Rate this class|form-lightbox" frontend\app --glob '!**/.next/**';`
+> - Ran `Get-Content frontend\app\ratings\page.tsx | Select-Object -First 90; Get-Content frontend\app\ratings\professor\page.tsx | Select-Object -First 115; Get-Content frontend\app\reset-password\page.tsx | Select-Object -First 105`
+> - Ran `Select-String -Path frontend\app\ratings\professor\page.tsx -Pattern "Guests can|Sign in|Create account|Account links" -Context 4,5; Select-String -Path frontend\app\ratings\page.tsx -Pattern "Account links" -Context 2,14;`
+> - Wrote `./frontend/app/reset-password/page.tsx` (+0 -1)
+> - Wrote `./frontend/app/ratings/page.tsx` (+4 -4)
+> - Ran `Get-Content frontend\app\ratings\professor\page.tsx | Select-Object -Skip 44 -First 62`
+> - Wrote `./frontend/app/ratings/professor/page.tsx` (+8 -8)
+> - Ran `git diff -- frontend/app/reset-password/page.tsx frontend/app/ratings/page.tsx frontend/app/ratings/professor/page.tsx; git status --short`
+>
+> </details>
+</details>
+
+Removed the duplicate “Return to sign in” link from the reset success message. The sign-in and account-creation links in both the student and professor rating popups now open the matching auth mode and return users to their current class view.
+
+I didn’t run tests.
+
+> That box "Guests can read only. Sign in with a student account to post in Student view.
+> Sign in Create Account" should only appear when a user is logged out. If a user is logged in, that shouldn't be displayed.
+
+<details><summary>4 previous messages</summary>
+
+> I’ll make the guest account prompt check Supabase auth state and render only after confirming the user is signed out. I’ll apply the same behavior to the professor view’s guest prompt so signed-in users don’t see a guest-only notice there either.
+>
+> <details><summary>Created a file, edited 2 files</summary>
+>
+> - Wrote `./frontend/app/components/guest-account-prompt.tsx` (+53 -0)
+> - Wrote `./frontend/app/ratings/page.tsx` (+2 -13)
+> - Wrote `./frontend/app/ratings/professor/page.tsx` (+6 -13)
+>
+> </details>
+>
+> The prompt is now a shared auth-aware component used by both rating views. It stays hidden while auth status loads and whenever Supabase reports a signed-in user; signed-out users still see the links.
+>
+> <details><summary>Ran a command</summary>
+>
+> - Ran `git diff -- frontend/app/components/guest-account-prompt.tsx frontend/app/ratings/page.tsx frontend/app/ratings/professor/page.tsx; git status --short`
+>
+> </details>
+</details>
+
+The guest-only box now appears only after Supabase confirms the user is signed out. Signed-in users won’t see it in either the student or professor rating popup.
+
+> Another bug: When a user clicks on Create Account from the class ratings page, and then clicks back on the browser, the ratings page is no longer a pop up and instead is hidden partly behind the Overall class ratings box. This shouldn't happen. If back is pressed, it should go back to the previous page WHILE maintaining the rate your class as a pop up
+
+<details><summary>2 previous messages</summary>
+
+> I’ll preserve the dialog’s open state in its browser history entry. That way, navigating from the popup to sign-in or account creation and pressing Back restores the ratings page with the popup still open; closing the popup will consume that history entry.
+>
+> <details><summary>Edited a file, ran 3 commands</summary>
+>
+> - Wrote `./frontend/app/components/form-lightbox.tsx` (+39 -3)
+> - Ran `rg -n "Native History API|pushState|popstate" frontend\node_modules\next\dist\docs\01-app\03-api-reference\04-functions frontend\node_modules\next\dist\docs\01-app\02-guides --glob '*.md'`
+> - Ran `Get-Content frontend\node_modules\next\dist\docs\01-app\02-guides\single-page-applications.md | Select-Object -Skip 260 -First 28; Get-Content frontend\app\components\form-lightbox.tsx`
+> - Ran `git diff -- frontend/app/components/form-lightbox.tsx; git status --short`
+>
+> </details>
+</details>
+
+The rating dialog now gets its own browser history entry when opened. After navigating to Create Account, pressing Back returns to the ratings page with the dialog open. Closing the dialog also removes that entry, and pressing Back inside the dialog closes it.
+
+Updated [form-lightbox.tsx](/C:/Users/farde/OneDrive/Desktop/College%20Stuff/320/Rate-My-Class/frontend/app/components/form-lightbox.tsx). I didn’t run tests.
