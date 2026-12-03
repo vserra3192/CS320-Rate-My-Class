@@ -103,7 +103,7 @@ const redirectTo =
     <main className="auth-shell">
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="brand-mark" aria-hidden="true">◎</div>
-        <p className="eyebrow">YOUR SPACE STARTS HERE</p>
+        <p className="eyebrow"></p>
         <h1 id="auth-title">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
         <p className="subheading">{mode === 'signin' ? 'Sign in to continue where you left off.' : 'A few details and you’ll be on your way.'}</p>
 
@@ -133,14 +133,14 @@ const redirectTo =
               {fieldErrors.password}
             </p>
           )}
-          {mode === 'signin' && <div className="form-meta"><span>Secure access to your account</span><Link href="/forgot-password">Forgot password?</Link></div>}
+          {mode === 'signin' && <div className="form-meta"><span></span><Link href="/forgot-password">Forgot password?</Link></div>}
           {error && <p className="notice error" role="alert">{error}</p>}
           {message && <p className="notice success" role="status">{message}</p>}
           <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'} <span aria-hidden="true">→</span></button>
         </form>
         <p className="legal-note">By continuing, you agree to our <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.</p>
       </section>
-      <p className="page-footer">Thoughtfully made for your next chapter.</p>
+      <p className="page-footer"></p>
     </main>
   )
 }

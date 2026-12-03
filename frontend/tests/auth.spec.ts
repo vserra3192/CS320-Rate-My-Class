@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 //1. Check Sign in Page Routing
 //2. Check create account routing
@@ -9,8 +9,7 @@ import { test, expect } from '@playwright/test';
 //7. Simulate successful account creation
 //8. Simulate password recovery email
 
-//riazahamedf@gmail.com
-//password
+
 
 
 // Check Sign in Page Routing
@@ -103,4 +102,61 @@ test('send password reset email', async ({ page }) => {
 
     await expect(page.getByRole('status')).toContainText('Check your inbox');
 });
+
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+//Sign in Success
+//Check incorrect password
+//Check invalid email entries
+//Check email + password empty
+//Check create account invalid email
+
+
+const TEST_EMAIL = 'riazahamedf@gmail.com';
+const TEST_PASSWORD = 'password';
+
+
+async function signIn(page: Page) {
+    await page.goto('/auth');
+    await page.getByLabel('Email address').fill(TEST_EMAIL);
+    await page.getByLabel('Password').fill(TEST_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+//Check Valid Sign in 
+test('Valid Sign In', async ({ page }) => {
+    await page.goto('/auth');
+    await signIn(page);
+
+});
+
+//Check incorrect password
+test('incorrect password', async ({page}) => {
+    await page.goto('/auth');
+    await page.getByLabel('Email address').fill(TEST_EMAIL);
+    await page.getByLabel('Password').fill('111');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page.getByText('Invalid login credentials')).toBeVisible();
+});
+
+//Check invalid email entries
+test('invalid email', async ({page}) => {
+    await page.goto('/auth');
+    await page.getByLabel('Email address').fill('AAAAA');
+    await page.getByLabel('Password').fill('111');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page.getByText('Please enter a valid email address.')).toBeVisible();
+});
+
+//Check email + password empty in sign in
+test('empty email + password', async ({page}) => {
+    await page.goto('/auth');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page.getByText('Please enter your email address.')).toBeVisible();
+    await expect(page.getByText('Please enter your password.')).toBeVisible();
+});
+
 
