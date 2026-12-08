@@ -8,11 +8,11 @@ test('opens class ratings from the homepage', async ({ page }) => {
     .first()
     .click();
 
-  await expect(page).toHaveURL(/\/ratings$/);
+  await expect(page).toHaveURL(/\/ratings\?courseId=1$/);
 });
 
 test('go back to search page from ratings page', async({ page }) =>{
-  await page.goto('/ratings');
+  await page.goto('/ratings\?courseId=1');
 
   await page
     .getByRole('link', {name: 'All classes', exact: true})
@@ -23,29 +23,29 @@ test('go back to search page from ratings page', async({ page }) =>{
 });
 
 test('go to professor view from students view', async({ page }) =>{
-  await page.goto('/ratings');
+  await page.goto('/ratings?courseId=1');
 
   await page
     .getByRole('link', {name: 'Professor view', exact: true})
     .first()
     .click()
 
-  await expect(page).toHaveURL(/\/ratings\/professor$/);
+  await expect(page).toHaveURL(/\/ratings\/professor\?courseId=1$/);
 });
 
 test('go to student view from professor view', async({ page }) =>{
-  await page.goto('/ratings/professor');
+  await page.goto('/ratings/professor\?courseId=1');
 
   await page
     .getByRole('link', {name: 'Student view', exact: true})
     .first()
     .click()
 
-  await expect(page).toHaveURL(/\/ratings$/);
+  await expect(page).toHaveURL(/\/ratings\?courseId=1$/);
 });
 
 test('student view Rate this class button opens the popup and the x button closes it', async ({ page }) => {
-  await page.goto('/ratings');
+  await page.goto('/ratings?courseId=1');
 
   await page
     .getByRole('button', { name: 'Rate this class' })
@@ -58,7 +58,7 @@ test('student view Rate this class button opens the popup and the x button close
 });
 
 test('professor view add a comment opens the popup and the x button closes it', async ({ page }) => {
-  await page.goto('/ratings/professor');
+  await page.goto('/ratings/professor?courseId=1');
 
   await page
     .getByRole('button', { name: 'Add a comment' })
