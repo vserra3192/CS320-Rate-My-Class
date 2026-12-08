@@ -15,12 +15,45 @@ const imgChevronDown = `${assetPathPrefix}/eb9cb.svg`;
 export default function ClassSearchAndResults() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [department, setDepartment] = useState("");
+  const [workload, setWorkload] = useState("");
+  const [collaboration, setCollaboration] = useState("");
   const { courses, loading, error } = useCourseList();
-  const matches = query
-    ? courses.filter(({ code, title }) =>
-        [code, title].some((value) => value?.toLowerCase().includes(query)),
-      )
-    : courses.slice(0, 6);
+  function getDepartment(code: string | null) {
+    return code?.trim().match(/^[A-Z]+/i)?.[0].toUpperCase() ?? "";
+  }
+
+  const departments = [...new Set(courses.map(({ code }) => getDepartment(code)))]
+    .filter(Boolean)
+    .sort();
+
+  const filteredCourses = courses.filter(({ code, title, average_ratings }) => {
+    const workloadScore = average_ratings.workload_out_of_class;
+    const collaborationScore = average_ratings.group_vs_solo;
+
+    const matchesSearch =
+      query === "" ||
+      (code ?? "").toLowerCase().includes(query) ||
+      title.toLowerCase().includes(query);
+
+    const matchesDepartment =
+      department === "" || getDepartment(code) === department;
+
+    const matchesWorkload =
+      workload === "" ||
+      (workloadScore !== null &&
+        (workload === "light" ? workloadScore < 3 : workloadScore >= 3));
+
+    const matchesCollaboration =
+      collaboration === "" ||
+      (collaborationScore !== null &&
+        (collaboration === "solo" ? collaborationScore < 3 : collaborationScore > 3));
+
+    return matchesSearch && matchesDepartment && matchesWorkload && matchesCollaboration;
+  });
+
+  const hasFilters = Boolean(query || department || workload || collaboration);
+  const matches = hasFilters ? filteredCourses : filteredCourses.slice(0, 6);
 
   function handleSearch() {
     setQuery(search.trim().toLowerCase());
@@ -79,33 +112,55 @@ export default function ClassSearchAndResults() {
           <div className="relative shrink-0 size-[18px]" data-node-id="25:899" data-name="sliders-horizontal">
             <Image alt="" width={18} height={18} className="absolute block inset-0 max-w-none size-full" src={imgSlidersHorizontal} unoptimized />
           </div>
-          <div className="bg-[#eaf3ec] border border-[#eaf3ec] border-solid content-stretch flex gap-[12px] h-[40px] items-center overflow-clip px-[14px] relative rounded-[8px] shrink-0" data-node-id="25:41" data-name="Filter">
-            <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#16734c] text-[13px] whitespace-nowrap" data-node-id="25:42">
-              Department: Computer Science
-            </p>
-            <div className="relative shrink-0 size-[14px]" data-node-id="25:902" data-name="chevron-down">
-              <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown} unoptimized />
-            </div>
-          </div>
-          <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex gap-[12px] h-[40px] items-center overflow-clip px-[14px] relative rounded-[8px] shrink-0" data-node-id="25:47" data-name="Filter">
-            <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="25:48">
-              Workload: Any
-            </p>
-            <div className="relative shrink-0 size-[14px]" data-node-id="25:908" data-name="chevron-down">
-              <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown} unoptimized />
-            </div>
-          </div>
-          <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex gap-[12px] h-[40px] items-center overflow-clip px-[14px] relative rounded-[8px] shrink-0" data-node-id="25:50" data-name="Filter">
-            <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="25:51">
-              Collaboration: Any
-            </p>
-            <div className="relative shrink-0 size-[14px]" data-node-id="25:911" data-name="chevron-down">
-              <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown} unoptimized />
-            </div>
-          </div>
-          <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#16734c] text-[13px] whitespace-nowrap" data-node-id="25:53">
+          <select
+            aria-label="Department"
+            className="h-[40px] rounded-[8px] border border-[#dde4dc] bg-white px-[14px] text-[13px]"
+            value={department}
+            onChange={(event) => setDepartment(event.target.value)}
+          >
+            <option value="">Department: Any</option>
+            {departments.map((subject) => (
+              <option key={subject} value={subject}>
+                {subject}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Workload"
+            className="h-[40px] rounded-[8px] border border-[#dde4dc] bg-white px-[14px] text-[13px]"
+            value={workload}
+            onChange={(event) => setWorkload(event.target.value)}
+          >
+            <option value="">Workload: Any</option>
+            <option value="light">Light</option>
+            <option value="heavy">Heavy</option>
+          </select>
+
+          <select
+            aria-label="Collaboration"
+            className="h-[40px] rounded-[8px] border border-[#dde4dc] bg-white px-[14px] text-[13px]"
+            value={collaboration}
+            onChange={(event) => setCollaboration(event.target.value)}
+          >
+            <option value="">Collaboration: Any</option>
+            <option value="solo">Mostly solo</option>
+            <option value="group">Mostly group</option>
+          </select>
+
+          <button
+            type="button"
+            className="font-semibold text-[13px] text-[#16734c]"
+            onClick={() => {
+              setSearch("");
+              setQuery("");
+              setDepartment("");
+              setWorkload("");
+              setCollaboration("");
+            }}
+          >
             Reset
-          </p>
+          </button>
         </div>
         {!process.env.NEXT_PUBLIC_API_URL && <p className="text-sm text-[#69756d]">Sample course data</p>}
         <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col items-start overflow-clip relative rounded-[12px] shrink-0 w-full" data-node-id="25:62" data-name="Class comparison list">

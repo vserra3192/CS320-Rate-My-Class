@@ -253,18 +253,6 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                 </div>
               </div>
             </div>
-            <div className="content-stretch flex gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="37:110" data-name="Comment filters">
-              <div className="bg-[#eaf3ec] border border-[#16734c] border-solid content-stretch flex items-start overflow-clip px-[14px] py-[9px] relative rounded-[8px] shrink-0" data-node-id="37:111" data-name="Comment filter">
-                <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#16734c] text-[12px] whitespace-nowrap" data-node-id="37:112">
-                  All {visibleReviews.length}
-                </p>
-              </div>
-              <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex items-start overflow-clip px-[14px] py-[9px] relative rounded-[8px] shrink-0" data-node-id="37:113" data-name="Comment filter">
-                <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#69756d] text-[12px] whitespace-nowrap" data-node-id="37:114">
-                  {course.professor}
-                </p>
-              </div>
-            </div>
             {visibleReviews.length === 0 && <p>No professor comments yet.</p>}
             {visibleReviews.map((review) => (
               <div key={review.id} className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col gap-[16px] items-start overflow-clip p-[24px] relative rounded-[12px] shrink-0 w-full" data-node-id="37:117" data-name="Professor comment">
@@ -291,7 +279,6 @@ function RatingsContent({ course, reviews }: CoursePageData) {
               </div>
             ))}
           </div>
-
         </div>
       </div>
     </main>
