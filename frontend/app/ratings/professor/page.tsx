@@ -1,19 +1,20 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
 import { SelectedCourse, type CoursePageData } from "../../components/selected-course";
 import { FormLightbox } from "../../components/form-lightbox";
 import { RatingScale } from "../../components/rating-scale";
 import Image from "next/image";
 import Link from "next/link";
 import { Header } from "../../components/header";
-import { GuestAccountPrompt } from "../../components/guest-account-prompt";
+import { useReviewSubmission } from "../../components/submit-review";
+import { ReviewActions, useOwnedReviewIds } from "../../components/review-actions";
 
 const assetPathPrefix = "/figma";
 const imgArrowLeft = `${assetPathPrefix}/9361d.svg`;
 const imgChevronDown = `${assetPathPrefix}/9bfbe.svg`;
 const imgUserRound = `${assetPathPrefix}/ef811.svg`;
 const imgChevronDown1 = `${assetPathPrefix}/6fe4c.svg`;
-const imgCheck = `${assetPathPrefix}/b3d9c.svg`;
 
 export default function ClassDetailProfessorView() {
   return (
@@ -27,11 +28,22 @@ function RatingsContent({ course, reviews }: CoursePageData) {
   const ratings = course.average_ratings;
   const studentHref = `/ratings?courseId=${course.id}`;
   const professorHref = `/ratings/professor?courseId=${course.id}`;
+  const ownedReviewIds = useOwnedReviewIds(course.id, reviews);
   const visibleReviews = reviews.filter((review) => review.author_role === "professor");
+
+  const [comment, setComment] = useState("");
+  const [role, setRole] = useState<"student" | "professor" | null>(null);
+  const { post, pending, error, status } = useReviewSubmission(course.id);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (role !== "professor") return;
+    if (comment.trim() && await post({ comment: comment.trim() })) setComment("");
+  }
 
   return (
     <main className="bg-[#f7f7f2] content-stretch flex flex-col items-start relative size-full" data-node-id="25:584" data-name="Class detail — Professor view">
-      <Header professor />
+      <Header professor returnTo={professorHref} onProfileRoleChange={setRole} />
       <div className="content-stretch flex flex-col gap-[28px] items-start overflow-clip pb-[48px] pt-[32px] px-[64px] relative shrink-0 w-full" data-node-id="37:17" data-name="Class workspace">
         <div className="content-stretch flex gap-[8px] items-center overflow-clip relative shrink-0" data-node-id="37:18" data-name="Breadcrumb">
           <div className="relative shrink-0 size-[16px]" data-node-id="37:19" data-name="arrow-left">
@@ -51,8 +63,8 @@ function RatingsContent({ course, reviews }: CoursePageData) {
             </h1>
           </div>
 
-          <FormLightbox label="Add a comment">
-            <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col gap-[22px] items-start overflow-clip p-[24px] relative rounded-[12px] shrink-0 w-[424px]" data-node-id="37:171" data-name="Professor comment area">
+          {role !== "student" && <FormLightbox label="Add a comment">
+            <form onSubmit={handleSubmit} aria-busy={pending} className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col gap-[22px] items-start overflow-clip p-[24px] relative rounded-[12px] shrink-0 w-[424px]" data-node-id="37:171" data-name="Professor comment area">
               <div className="[word-break:break-word] content-stretch flex flex-col gap-[6px] items-start not-italic overflow-clip relative shrink-0 w-full" data-node-id="37:172" data-name="Form introduction">
                 <p className="font-bold leading-[normal] relative shrink-0 text-[#18332b] text-[24px] whitespace-nowrap" data-node-id="37:173">
                   Professor comments
@@ -61,11 +73,6 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   Professors can post class-specific notes, clarifications, and updates here using a professor account. Students can read these comments, but only professors can add new comments.
                 </p>
               </div>
-              <GuestAccountPrompt
-                message="You’re browsing as a guest. Sign in with a professor account to post a comment."
-                next="/ratings/professor"
-                createAccountLabel="Create professor account"
-              />
               <div className="content-stretch flex flex-col gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="37:180" data-name="Selected context">
                 <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="37:181">
                   Class
@@ -79,36 +86,33 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   </div>
                 </div>
               </div>
-              <div className="[word-break:break-word] content-stretch flex flex-col gap-[8px] items-start not-italic overflow-clip relative shrink-0 w-full" data-node-id="37:186" data-name="Written comment">
-                <p className="font-semibold leading-[normal] relative shrink-0 text-[#18332b] text-[14px] whitespace-nowrap" data-node-id="37:187">
+              <div className="flex w-full flex-col gap-[8px]">
+                <label htmlFor="professor-comment" className="text-[14px] font-semibold">
                   Comment
-                </p>
-                <div className="border border-[#dde4dc] border-solid content-stretch flex flex-col font-normal h-[116px] items-start justify-between overflow-clip p-[12px] relative rounded-[8px] shrink-0 w-full" data-node-id="37:188" data-name="Comment field">
-                  <p className="leading-[1.5] min-w-full relative shrink-0 text-[#18332b] text-[13px] w-[min-content]" data-node-id="37:189">
-                    This section is for faculty notes, clarifications, and context about the class. Students can read comments here, but only professors can post.
-                  </p>
-                  <p className="leading-[normal] relative shrink-0 text-[#69756d] text-[11px] whitespace-nowrap" data-node-id="37:190">
-                    0 / 1,000
-                  </p>
-                </div>
+                </label>
+                <textarea
+                  id="professor-comment"
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  maxLength={1000}
+                  disabled={pending}
+                  rows={4}
+                  required
+                  className="w-full rounded-[8px] border border-[#dde4dc] p-[12px] text-[13px]"
+                />
+                <span className="text-[11px] text-[#69756d]">{comment.length} / 1,000</span>
               </div>
-              <div className="content-stretch flex gap-[10px] items-center overflow-clip relative shrink-0" data-node-id="37:191" data-name="Anonymous posting">
-                <div className="bg-[#16734c] content-stretch flex items-center justify-center overflow-clip relative rounded-[4px] shrink-0 size-[18px]" data-node-id="37:192" data-name="Selected checkbox">
-                  <div className="relative shrink-0 size-[14px]" data-node-id="37:193" data-name="check">
-                    <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgCheck} unoptimized />
-                  </div>
-                </div>
-                <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="37:195">
-                  Post as professor (account required)
-                </p>
-              </div>
-              <Link href={{ pathname: "/auth", query: { next: "/ratings/professor" } }} className="bg-white border border-[#dde4dc] border-solid content-stretch flex h-[42px] items-center justify-center overflow-clip px-[18px] relative rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] shrink-0 w-full hover:bg-[#f8faf7]" data-node-id="37:196" data-name="Action">
-                <span className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[14px] whitespace-nowrap" data-node-id="37:197">
-                  Sign in with professor account
-                </span>
-              </Link>
-            </div>
-          </FormLightbox>
+              <button
+                type="submit"
+                disabled={role !== "professor" || pending || !comment.trim()}
+                className="lightbox-trigger w-full disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {pending ? "Posting…" : "Post comment"}
+              </button>
+              {error && <p role="alert" className="text-[13px] text-red-700">{error}</p>}
+              {status && <p role="status" className="text-[13px] text-[#16734c]">{status}</p>}
+            </form>
+          </FormLightbox>}
         </div>
         <div className="bg-[#f1f3ee] content-stretch flex gap-[4px] items-start overflow-clip p-[4px] relative rounded-[8px] shrink-0" data-node-id="37:30" data-name="Perspective switch">
           <Link href={studentHref} className="bg-[#f1f3ee] content-stretch flex h-[36px] items-center overflow-clip px-[16px] relative rounded-[6px] shrink-0" data-node-id="37:31" data-name="Student view option">
@@ -288,6 +292,7 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                 <p className="[word-break:break-word] font-normal leading-[24px] min-w-full not-italic relative shrink-0 text-[#18332b] text-[16px] w-[min-content]" data-node-id="37:130">
                   {review.comment}
                 </p>
+                {ownedReviewIds.includes(review.id) && <ReviewActions courseId={course.id} review={review} />}
               </div>
             ))}
           </div>
