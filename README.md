@@ -1,4 +1,4 @@
-    # CS320 - Rate My Class
+# CS320 - Rate My Class
 
 A full-stack web application that allows students to rate and review their classes. Built as a group project for CS320.
 
