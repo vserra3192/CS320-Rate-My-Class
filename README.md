@@ -10,7 +10,11 @@ A full-stack web application that allows students to rate and review their class
 
 **Database:** PostgreSQL (Supabase)
 
+**Authentication:** Supabase Auth
+
 **Tools:** Docker, Docker Compose, Git
+
+**Testing:** Playwright, Django's built-in test framework
 
 ## Project Structure
 
@@ -30,6 +34,7 @@ CS320-Rate-My-Class/
 │   ├── tests/                # Playwright browser tests
 │   ├── playwright.config.ts
 │   ├── package.json          # Frontend dependencies and scripts
+│   ├── .env.local            # Create locally; ignored by Git
 │   └── Dockerfile
 ├── backend/
 │   ├── api/
@@ -51,43 +56,87 @@ CS320-Rate-My-Class/
 
 ## Prerequisites
 
-**Install**:
+Install the following before setting up the application:
 
-- Docker Desktop
-- Git
+- [Git](https://git-scm.com/downloads)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- [Node.js 22](https://nodejs.org/) 
+
+You must also obtain these values through the project's Supabase:
+
+- PostgreSQL session pooler connection string with the database password
+- Supabase project URL
+- Supabase publishable API key
+
+
+
+Open Docker Desktop and make sure the Docker engine is running. You can verify your installation with:
+
+```bash
+git --version
+docker --version
+docker compose version
+docker info
+```
+
 
 ## Getting Started
 
 ### 1. Clone the Repository
 
-```
-git clone https://github.com/vserra3192/CS320-Rate-My-Class.git
+Open a terminal and run the following commands to clone the `main` branch, which contains the team's integrated application code:
+
+```bash
+git clone  https://github.com/vserra3192/CS320-Rate-My-Class.git
 cd CS320-Rate-My-Class
 ```
 
 ### 2. Set Up Environment Variables
 
-Create a .env file in the main project folder and add your Supabase PostgreSQL connection string:
 
-`DATABASE_URL=your_database_connection_string`
+#### Backend Configuration
 
-The .env file is ignored by Git to keep credentials private.
+Create a file named `.env` in the root folder. Add the team's Supabase PostgreSQL connection string:
+
+```dotenv
+DATABASE_URL=your_database_connection_string
+```
+There is a provided .env.example file for reference. (omit .example in your file's extension)
+To find the session pooler string open the Supabase dashboard, click `Connect`, select `Direct Connection String` and switch connection method to `session pooler`. Keep type as URI. Under Shared Pooler is the connection string.
+
+#### Frontend Configuration
+
+Create a file named `.env.local` inside the `frontend/` 
+
+```dotenv
+NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+```
+
 
 ### 3. Run the Application
 
-Make sure Docker Desktop is running, then run:
+In the root directory run:
 
-`docker compose up --build`
+```bash
+docker compose up --build
+```
 
-Once the containers are running, the application should be accessible at:
+Once the Docker container is up and running visit these URLs to run the program
 
-Frontend: http://localhost:3000
+- Frontend: http://localhost:3000
+- Backend health check: http://localhost:8000/api/health/
+- Backend course API: http://localhost:8000/api/v1/courses/
 
-Backend: http://localhost:8000
 
 ### 4. Stop the Application
 
-`docker compose down`
+
+```bash
+docker compose down
+```
+
 
 ## Development
 
@@ -99,7 +148,77 @@ Backend code is located in `backend/`.
 
 **PostgreSQL** is used to store application data.
 
+
 ## Testing
 
-- **Frontend**: The framework used for testing the frontend is `Playwright`.
-- **Backend**: Django's built-in test framework.
+Complete the Getting Started instructions and leave both Docker services running before executing the tests. Open a second terminal in the main project folder.
+
+### Backend Tests (Django)
+
+Run the following command from the main project directory:
+
+```bash
+docker compose exec backend python manage.py test
+```
+
+This runs Django's automated tests, including the health endpoint test in `backend/api/tests.py`. The health test checks that `/api/health/` returns HTTP 200 and the expected JSON response. 
+
+Django prints the number of tests run and reports `OK` if all tests pass. To run just the API test module:
+
+```bash
+docker compose exec backend python manage.py test api.tests
+```
+
+### Frontend Tests (Playwright)
+
+The frontend tests are located in `frontend/tests/` and use Chromium through Playwright. Run them on your host machine (rather than inside the frontend container) so the browser can access both published localhost ports.
+
+Make sure Node.js 22 is installed. Verify that Node.js and npm are available:
+
+```bash
+node --version
+npm --version
+```
+
+In the second terminal, enter the frontend folder and install the dependencies and Playwright's Chromium browser:
+
+```bash
+cd frontend
+npm ci
+npx playwright install chromium
+```
+
+
+With the application still running at `http://localhost:3000`, execute:
+
+```bash
+npx playwright test
+```
+
+Playwright is configured to reuse the running frontend server during local testing. The results will be printed in the terminal. To open the interactive test UI or run a single test file:
+
+```bash
+npx playwright test --ui
+npx playwright test tests/navigation.spec.ts
+npx playwright test tests/auth.spec.ts
+```
+
+
+To return to the main project directory after testing:
+
+```bash
+cd ..
+```
+
+### Manual Testing
+
+The following checks can be performed in a browser while the application is running:
+
+1. Open http://localhost:8000/api/health/ and verify the health response.
+2. Open http://localhost:8000/api/v1/courses/ and verify that course records are returned from Supabase.
+3. Open http://localhost:3000 and verify that the homepage loads and displays course data.
+4. Search for a class and select **View class ratings**. Verify that its ratings page opens.
+5. Switch between the student and professor views and verify that navigation works.
+6. Open the sign-in and account creation pages. Verify that sign-in and sign-out work.
+7. Open and close the rating and comment forms. 
+
