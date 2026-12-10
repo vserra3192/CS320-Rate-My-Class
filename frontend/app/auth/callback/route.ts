@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { reviewAuthRedirect } from '@/lib/supabase/auth-redirect'
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
@@ -7,17 +8,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code')
   const requestedNext = searchParams.get('next')
 
-  const allowedPaths = [
-    '/',
-    '/ratings',
-    '/ratings/professor',
-    '/reset-password'
-  ]
-
-  const next =
-    requestedNext && allowedPaths.includes(requestedNext)
-      ? requestedNext
-      : '/'
+  const next = requestedNext === '/reset-password' ? requestedNext : reviewAuthRedirect(requestedNext)
 
   if (code) {
     const supabase = await createClient()

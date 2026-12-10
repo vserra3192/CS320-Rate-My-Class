@@ -1,13 +1,15 @@
 "use client";
 
-import {useState} from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { SelectedCourse, type CoursePageData } from "../components/selected-course";
-import { FormLightbox } from "../components/form-lightbox";
+import { FormLightbox, type FormLightboxHandle } from "../components/form-lightbox";
 import { RatingScale } from "../components/rating-scale";
 import Image from "next/image";
 import Link from "next/link";
 import { Header } from "../components/header";
 import { GuestAccountPrompt } from "../components/guest-account-prompt";
+import { useReviewSubmission } from "../components/submit-review";
+import { ReviewActions, useOwnedReviewIds } from "../components/review-actions";
 
 const assetPathPrefix = "/figma";
 const imgArrowLeft = `${assetPathPrefix}/5f02d.svg`;
@@ -15,7 +17,6 @@ const imgChevronDown = `${assetPathPrefix}/eb9cb.svg`;
 const imgUserRound = `${assetPathPrefix}/67edd.svg`;
 const imgStar = `${assetPathPrefix}/40d71.svg`;
 const imgChevronDown1 = `${assetPathPrefix}/d2943.svg`;
-const imgCheck = `${assetPathPrefix}/5a3f7.svg`;
 
 export default function ClassDetailStudentView() {
   return (
@@ -29,17 +30,48 @@ function RatingsContent({ course, reviews }: CoursePageData) {
   const ratings = course.average_ratings;
   const studentHref = `/ratings?courseId=${course.id}`;
   const professorHref = `/ratings/professor?courseId=${course.id}`;
+  const ownedReviewIds = useOwnedReviewIds(course.id, reviews);
   const visibleReviews = reviews.filter((review) => review.author_role !== "professor");
 
   const [overallRating, setOverallRating] = useState(0);
+  const [role, setRole] = useState<"student" | "professor" | null>(null);
   const [groupWork, setGroupWork] = useState(3);
   const [presentationAmount, setPresentationAmount] = useState(3);
   const [classWorkload, setClassWorkload] = useState(3);
   const [outClassWorkload, setOutClassWorkload] = useState(3);
 
+  const [comment, setComment] = useState("");
+  const ratingDialog = useRef<FormLightboxHandle>(null);
+  const { post, pending, error, status } = useReviewSubmission(course.id);
+  const [anonymous, setAnonymous] = useState(true);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (role !== "student" || !overallRating) return;
+    const posted = await post({
+      overall_rating: overallRating,
+      group_vs_solo: groupWork,
+      presentations: presentationAmount,
+      workload_in_class: classWorkload,
+      workload_out_of_class: outClassWorkload,
+      comment: comment.trim(),
+      anonymous,
+    });
+    if (posted) {
+      setOverallRating(0);
+      setGroupWork(3);
+      setPresentationAmount(3);
+      setClassWorkload(3);
+      setOutClassWorkload(3);
+      setComment("");
+      setAnonymous(true);
+      ratingDialog.current?.close();
+    }
+  }
+
   return (
     <main className="bg-[#f7f7f2] content-stretch flex flex-col items-start relative size-full" data-node-id="25:293" data-name="Class detail — Student view">
-      <Header />
+      <Header returnTo={studentHref} onProfileRoleChange={setRole} />
       <div className="content-stretch flex flex-col gap-[28px] items-start overflow-clip pb-[48px] pt-[32px] px-[64px] relative shrink-0 w-full" data-node-id="25:312" data-name="Class workspace">
         <div className="content-stretch flex gap-[8px] items-center overflow-clip relative shrink-0" data-node-id="25:313" data-name="Breadcrumb">
           <div className="relative shrink-0 size-[16px]" data-node-id="25:938" data-name="arrow-left">
@@ -59,8 +91,8 @@ function RatingsContent({ course, reviews }: CoursePageData) {
             </h1>
           </div>
 
-          <FormLightbox label="Rate this class">
-            <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col gap-[22px] items-start overflow-clip p-[24px] relative rounded-[12px] shrink-0 w-[424px]" data-node-id="25:467" data-name="Class review form">
+          {role !== "professor" && <FormLightbox ref={ratingDialog} label="Rate this class">
+            <form onSubmit={handleSubmit} aria-busy={pending} className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col gap-[22px] items-start overflow-clip p-[24px] relative rounded-[12px] shrink-0 w-[424px]" data-node-id="25:467" data-name="Class review form">
               <div className="[word-break:break-word] content-stretch flex flex-col gap-[6px] items-start not-italic overflow-clip relative shrink-0 w-full" data-node-id="25:468" data-name="Form introduction">
                 <p className="font-bold leading-[normal] relative shrink-0 text-[#18332b] text-[24px] whitespace-nowrap" data-node-id="25:469">
                   Rate this class
@@ -69,7 +101,7 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   Student accounts can rate and comment here. Professors can read; post in Professor view.
                 </p>
               </div>
-              <GuestAccountPrompt message="Guests can read only. Sign in with a student account to post in Student view." next="/ratings" />
+              <GuestAccountPrompt message="Sign in with a student account to post your review." next={studentHref} />
               <div className="content-stretch flex flex-col gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="25:471" data-name="Selected context">
                 <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="25:472">
                   Class
@@ -97,6 +129,7 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                     <button
                   key = {rating}
                   type = "button"
+                  disabled={pending}
                   aria-pressed= {overallRating === rating}
                   onClick = {() => setOverallRating(rating)}
                   className={`h-[40px] flex-1 rounded-[6px] border text-[15px] font-semibold ${
@@ -131,6 +164,7 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   <div className="w-full">
                     <input
                       type="range"
+                      disabled={pending}
                       aria-label="Group vs solo work"
                       min={1}
                       max={5}
@@ -175,6 +209,7 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   <div className="w-full">
                     <input
                       type="range"
+                      disabled={pending}
                       aria-label="Amount of Presentations"
                       min={1}
                       max={5}
@@ -219,6 +254,7 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   <div className="w-full">
                     <input
                       type="range"
+                      disabled={pending}
                       aria-label="Workload in class"
                       min={1}
                       max={5}
@@ -263,6 +299,7 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   <div className="w-full">
                     <input
                       type="range"
+                      disabled={pending}
                       aria-label="Workload out of class"
                       min={1}
                       max={5}
@@ -296,32 +333,43 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   </div>
                 </div>
               </div>
-              <div className="[word-break:break-word] content-stretch flex flex-col gap-[8px] items-start not-italic overflow-clip relative shrink-0 w-full" data-node-id="25:559" data-name="Written review">
-                <p className="font-semibold leading-[normal] relative shrink-0 text-[#18332b] text-[14px] whitespace-nowrap" data-node-id="25:560">
+              <div className="flex w-full flex-col gap-[8px]">
+                <label htmlFor="student-comment" className="text-[14px] font-semibold">
                   What should other students know?
-                </p>
-                <div className="border border-[#dde4dc] border-solid content-stretch flex flex-col font-normal h-[116px] items-start justify-between overflow-clip p-[12px] relative rounded-[8px] shrink-0 w-full" data-node-id="25:561" data-name="Comment field">
-                  <p className="leading-[1.5] min-w-full relative shrink-0 text-[#18332b] text-[13px] w-[min-content]" data-node-id="25:562">
-
-                  </p>
-                  <p className="leading-[normal] relative shrink-0 text-[#69756d] text-[11px] whitespace-nowrap" data-node-id="25:563">
-                    0 / 1,000
-                  </p>
-                </div>
+                </label>
+                <textarea
+                  id="student-comment"
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  maxLength={1000}
+                  disabled={pending}
+                  rows={4}
+                  className="w-full rounded-[8px] border border-[#dde4dc] p-[12px] text-[13px]"
+                />
+                <span className="text-[11px] text-[#69756d]">{comment.length} / 1,000</span>
               </div>
-              <div className="content-stretch flex gap-[10px] items-center overflow-clip relative shrink-0" data-node-id="25:564" data-name="Anonymous posting">
-                <div className="bg-[#16734c] content-stretch flex items-center justify-center overflow-clip relative rounded-[4px] shrink-0 size-[18px]" data-node-id="25:565" data-name="Selected checkbox">
-                  <div className="relative shrink-0 size-[14px]" data-node-id="25:965" data-name="check">
-                    <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgCheck} unoptimized />
-                  </div>
-                </div>
-                <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="25:567">
-                  Post anonymously (student account required)
-                </p>
-              </div>
-            </div>
-          </FormLightbox>
+              <label className="flex items-center gap-[10px] text-[13px]">
+                <input
+                  type="checkbox"
+                  disabled={pending}
+                  checked={anonymous}
+                  onChange={(event) => setAnonymous(event.target.checked)}
+                  className="size-[18px] accent-[#16734c]"
+                />
+                Post anonymously
+              </label>
+              <button
+                type="submit"
+                disabled={role !== "student" || pending || !overallRating}
+                className="lightbox-trigger w-full disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {pending ? "Posting…" : "Post review"}
+              </button>
+              {error && <p role="alert" className="text-[13px] text-red-700">{error}</p>}
+            </form>
+          </FormLightbox>}
         </div>
+        {status && <p role="status" className="text-[13px] text-[#16734c]">{status}</p>}
         <div className="bg-[#f1f3ee] content-stretch flex gap-[4px] items-start overflow-clip p-[4px] relative rounded-[8px] shrink-0" data-node-id="25:324" data-name="Perspective switch">
           <Link href={studentHref} aria-current="page" className="bg-white content-stretch flex h-[36px] items-center overflow-clip px-[16px] relative rounded-[6px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] shrink-0" data-node-id="25:325" data-name="Student view option">
             <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#16734c] text-[14px] whitespace-nowrap" data-node-id="25:327">
@@ -503,6 +551,7 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                 <p className="[word-break:break-word] font-normal leading-[24px] min-w-full not-italic relative shrink-0 text-[#18332b] text-[16px] w-[min-content]" data-node-id="25:423">
                   {review.comment}
                 </p>
+                {ownedReviewIds.includes(review.id) && <ReviewActions courseId={course.id} review={review} />}
               </div>
             ))}
           </div>
