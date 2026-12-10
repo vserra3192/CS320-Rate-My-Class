@@ -7,6 +7,12 @@ from rest_framework.response import Response
 from . import data_access
 
 
+class CourseSearchSerializer(serializers.Serializer):
+    search = serializers.CharField(required=False, default="", allow_blank=True, max_length=200)
+    limit = serializers.IntegerField(required=False, default=10, min_value=1, max_value=100)
+    offset = serializers.IntegerField(required=False, default=0, min_value=0, max_value=2147483647)
+
+
 class ReviewInputSerializer(serializers.Serializer):
     overall_rating = serializers.IntegerField(min_value=1, max_value=5)
     group_vs_solo = serializers.IntegerField(min_value=1, max_value=5)
@@ -82,15 +88,27 @@ def health(request):
 
 @api_view(["GET"])
 def courses(request):
+    serializer = CourseSearchSerializer(data=request.query_params)
+    serializer.is_valid(raise_exception=True)
+    search = serializer.validated_data["search"]
+    limit = serializer.validated_data["limit"]
+    offset = serializer.validated_data["offset"]
+
+    count, page = data_access.list_courses(search=search, limit=limit, offset=offset)
     reviews_by_course = {}
-    for review in data_access.list_all_reviews():
+    for review in data_access.list_reviews_for_courses([course["id"] for course in page]):
         reviews_by_course.setdefault(review["course_id"], []).append(review)
 
     results = [
         _course_with_summary(course, reviews_by_course.get(course["id"], []))
-        for course in data_access.list_courses()
+        for course in page
     ]
-    return Response(results)
+    end = offset + len(results)
+    return Response({
+        "count": count,
+        "next_offset": end if results and end < count else None,
+        "results": results,
+    })
 
 
 @api_view(["GET"])

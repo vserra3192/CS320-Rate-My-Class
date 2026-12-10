@@ -14,16 +14,15 @@ const imgChevronDown = `${assetPathPrefix}/eb9cb.svg`;
 
 export default function ClassSearchAndResults() {
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const { courses, loading, error } = useCourseList();
-  const matches = query
-    ? courses.filter(({ code, title }) =>
-        [code, title].some((value) => value?.toLowerCase().includes(query)),
-      )
-    : courses.slice(0, 6);
+  const { courses, loading, error, count, nextOffset, searchCourses, loadMore } = useCourseList();
 
   function handleSearch() {
-    setQuery(search.trim().toLowerCase());
+    searchCourses(search);
+  }
+
+  function clearSearch() {
+    setSearch("");
+    searchCourses("");
   }
 
   return (
@@ -50,10 +49,7 @@ export default function ClassSearchAndResults() {
               <button
                 type="button"
                 aria-label="Clear search"
-                onClick={() => {
-                  setSearch("");
-                  setQuery("");
-                }}
+                onClick={clearSearch}
                 className="relative shrink-0 size-[16px] cursor-pointer"
               >
                 <Image
@@ -103,9 +99,9 @@ export default function ClassSearchAndResults() {
               <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown} unoptimized />
             </div>
           </div>
-          <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#16734c] text-[13px] whitespace-nowrap" data-node-id="25:53">
+          <button type="button" onClick={clearSearch} className="font-semibold text-[#16734c] text-[13px] cursor-pointer">
             Reset
-          </p>
+          </button>
         </div>
         {!process.env.NEXT_PUBLIC_API_URL && <p className="text-sm text-[#69756d]">Sample course data</p>}
         <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col items-start overflow-clip relative rounded-[12px] shrink-0 w-full" data-node-id="25:62" data-name="Class comparison list">
@@ -131,10 +127,9 @@ export default function ClassSearchAndResults() {
               <p className="leading-[1.4]">out of class</p>
             </div>
           </div>
-          {loading && <p className="p-6" role="status">Loading classes…</p>}
-          {error && <p className="p-6" role="alert">{error}</p>}
-          {!loading && !error && matches.length === 0 && <p className="p-6">No courses found.</p>}
-          {matches.map((course) => (
+          {loading && courses.length === 0 && <p className="p-6" role="status">Loading classes…</p>}
+          {!loading && !error && courses.length === 0 && <p className="p-6">No courses found.</p>}
+          {courses.map((course) => (
             <ClassResult
               key={course.id}
               courseId={course.id}
@@ -150,6 +145,20 @@ export default function ClassSearchAndResults() {
               outOfClassWorkload={course.average_ratings.workload_out_of_class}
             />
           ))}
+        </div>
+        <div className="flex w-full flex-col items-center gap-3">
+          {(!loading || courses.length > 0) && (
+            <p className="text-sm text-[#69756d]" role="status">
+              Showing {courses.length} of {count} courses
+            </p>
+          )}
+          {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+          {nextOffset !== null && (
+            <button type="button" onClick={loadMore} disabled={loading}
+              className="rounded-[8px] bg-[#16734c] px-6 py-3 text-sm font-semibold text-white cursor-pointer disabled:opacity-50">
+              {loading ? "Loading…" : "Load More"}
+            </button>
+          )}
         </div>
       </div>
     </main>

@@ -51,9 +51,23 @@ def _review_data(review):
     return data
 
 
-def list_courses():
+def list_courses(search="", limit=10, offset=0):
     Course = _model("Course")
-    return [_course_data(course) for course in Course.objects.all().order_by("id")]
+    courses = Course.objects.all().order_by("id")
+    if search:
+        courses = courses.filter(title__icontains=search)
+
+    count = courses.count()
+    page = courses[offset:offset + limit]
+    return count, [_course_data(course) for course in page]
+
+
+def list_reviews_for_courses(course_ids):
+    if not course_ids:
+        return []
+    Review = _model("Review")
+    reviews = Review.objects.filter(course_id__in=course_ids)
+    return [_review_data(review) for review in reviews]
 
 
 def get_course(course_id):
