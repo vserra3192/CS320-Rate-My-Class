@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -12,21 +11,26 @@ type Profile = {
   role: "student" | "professor";
 };
 
-export function Header({ professor = false }: { professor?: boolean }) {
-  const pathname = usePathname();
+type HeaderProps = {
+  professor?: boolean;
+  returnTo?: string;
+  onProfileRoleChange?: (role: Profile["role"] | null) => void;
+};
+
+export function Header({ professor = false, returnTo = "/", onProfileRoleChange }: HeaderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileAreaRef = useRef<HTMLDivElement>(null);
   const signInHref = {
     pathname: "/auth",
-    query: { next: pathname },
+    query: { next: returnTo },
   };
   const signUpHref = {
     pathname: "/auth",
     query: {
       mode: "signup",
-      next: pathname,
+      next: returnTo,
     },
   };
 
@@ -34,6 +38,7 @@ export function Header({ professor = false }: { professor?: boolean }) {
     const supabase = createClient();
     let isMounted = true;
     let profileRequest = 0;
+    let receivedAuthEvent = false;
 
     async function loadProfile(userId: string) {
       const requestId = ++profileRequest;
@@ -47,17 +52,22 @@ export function Header({ professor = false }: { professor?: boolean }) {
     }
 
     supabase.auth.getUser().then(({ data }) => {
-      if (!isMounted) return;
+      if (!isMounted || receivedAuthEvent) return;
       setUser(data.user);
       if (data.user) void loadProfile(data.user.id);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      receivedAuthEvent = true;
       const currentUser = session?.user ?? null;
       setUser(currentUser);
       setProfile(null);
-      profileRequest += 1;
-      if (currentUser) setTimeout(() => void loadProfile(currentUser.id), 0);
+      const requestId = ++profileRequest;
+      if (currentUser) {
+        setTimeout(() => {
+          if (isMounted && requestId === profileRequest) void loadProfile(currentUser.id);
+        }, 0);
+      }
     });
 
     return () => {
@@ -65,6 +75,10 @@ export function Header({ professor = false }: { professor?: boolean }) {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    onProfileRoleChange?.(user ? profile?.role ?? null : null);
+  }, [onProfileRoleChange, profile, user]);
 
   useEffect(() => {
     if (!profileOpen) return;
