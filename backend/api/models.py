@@ -4,12 +4,13 @@ from django.db import models
 # match Supabase, and check each field's type and nullability.
 class Course(models.Model):
     id = models.BigAutoField(primary_key=True, db_column="courseid")
+    code = models.TextField(db_column="coursecode", null=True)
     title = models.TextField(db_column="classname")
     professor = models.TextField(db_column="professor")
     gen_ed = models.TextField(db_column="geneds")
     semester = models.TextField(db_column="semester")
-    year = models.TextField(db_column="year")
-    email = models.TextField(db_column="email")
+    year = models.IntegerField(db_column="year")
+    email = models.TextField(db_column="email", null=True)
 
     class Meta:
         managed = False
