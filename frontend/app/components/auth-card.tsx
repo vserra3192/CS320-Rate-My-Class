@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { SubmitEvent, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { reviewAuthRedirect } from '@/lib/supabase/auth-redirect'
 import { useSearchParams } from 'next/navigation'
 
 
@@ -69,11 +70,7 @@ if (!email.trim()) {
     return
   }
     const requestedNext = new URLSearchParams(window.location.search).get('next')
-const allowedPaths = ['/', '/ratings', '/ratings/professor']
-const redirectTo =
-  requestedNext && allowedPaths.includes(requestedNext)
-    ? requestedNext
-    : '/'
+    const redirectTo = reviewAuthRedirect(requestedNext)
     setBusy(true); setError(''); setMessage('')
     const supabase = createClient()
     try {

@@ -1,5 +1,6 @@
 from django.apps import apps
 from django.db import transaction
+from django.db.models import F
 from rest_framework.exceptions import APIException
 
 
@@ -45,10 +46,12 @@ def _course_data(course):
 
 
 def _review_data(review):
-    data = {field: getattr(review, field, None) for field in REVIEW_FIELDS}
-    data["author_name"] = getattr(review, "author_name", None)
-    data["author_role"] = getattr(review, "author_role", None)
-    return data
+    return {
+        **{field: getattr(review, field) for field in REVIEW_FIELDS if field != "semester"},
+        "semester": review.course.semester,
+        "author_name": review.author.full_name if review.author else None,
+        "author_role": review.author.role if review.author else None,
+    }
 
 
 def list_courses():
@@ -64,21 +67,31 @@ def get_course(course_id):
 
 def list_all_reviews():
     Review = _model("Review")
-    return [_review_data(review) for review in Review.objects.all().order_by("-created_at", "-pk")]
+    return Review.objects.values("course_id", *RATING_FIELDS, author_role=F("author__role"))
 
 
 def list_reviews(course_id):
     Review = _model("Review")
     return [
         _review_data(review)
-        for review in Review.objects.filter(course_id=course_id).order_by("-created_at", "-pk")
+        for review in Review.objects.filter(course_id=course_id)
+        .select_related("course", "author")
+        .order_by("-created_at", "-pk")
     ]
 
 
 def get_review(review_id):
     Review = _model("Review")
-    review = Review.objects.filter(pk=review_id).first()
+    review = Review.objects.select_related("author").filter(pk=review_id).first()
     return _review_data(review) if review is not None else None
+
+
+def list_owned_review_ids(course_id, author_id):
+    Review = _model("Review")
+    return list(
+        Review.objects.filter(course_id=course_id, author_id=author_id)
+        .values_list("pk", flat=True)
+    )
 
 
 def create_review(course_id, author_id, values):

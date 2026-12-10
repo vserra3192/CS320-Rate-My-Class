@@ -1,14 +1,21 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
 
-export function FormLightbox({ children, label }: { children: ReactNode; label: string }) {
+export type FormLightboxHandle = { close: () => void };
+
+export function FormLightbox({ children, label, disabled = false, ref }: {
+  children: ReactNode;
+  label: string;
+  disabled?: boolean;
+  ref?: Ref<FormLightboxHandle>;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     function syncDialogWithHistory() {
-      const shouldBeOpen = window.history.state?.rateClassDialog === true;
+      const shouldBeOpen = !disabled && window.history.state?.rateClassDialog === true;
       if (shouldBeOpen && !dialog.current?.open) dialog.current?.showModal();
       if (!shouldBeOpen && dialog.current?.open) dialog.current.close();
     }
@@ -21,7 +28,7 @@ export function FormLightbox({ children, label }: { children: ReactNode; label: 
       window.removeEventListener("popstate", syncDialogWithHistory);
       window.removeEventListener("pageshow", syncDialogWithHistory);
     };
-  }, []);
+  }, [disabled]);
 
   function open() {
     if (window.history.state?.rateClassDialog !== true) {
@@ -35,6 +42,7 @@ export function FormLightbox({ children, label }: { children: ReactNode; label: 
   }
 
   function close() {
+    if (!dialog.current?.open) return;
     if (window.history.state?.rateClassDialog === true) {
       window.history.back();
     } else {
@@ -42,9 +50,17 @@ export function FormLightbox({ children, label }: { children: ReactNode; label: 
     }
   }
 
+  useImperativeHandle(ref, () => ({ close }));
+
   return (
     <>
-      <button ref={trigger} type="button" className="lightbox-trigger" onClick={open}>
+      <button
+        ref={trigger}
+        type="button"
+        className="lightbox-trigger disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={disabled}
+        onClick={open}
+      >
         {label}
       </button>
       <dialog
