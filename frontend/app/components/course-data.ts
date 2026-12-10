@@ -32,7 +32,7 @@ export type Review = {
 export const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 
 export async function fetchCourseData<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`${apiUrl}/api/v1/courses/${path}`, { signal });
+  const response = await fetch(`${apiUrl}/api/v1/courses/${path}`, { signal, cache: "no-store" });
   if (!response.ok) {
     throw new Error(response.status === 404 ? "Course not found." : "Could not load course data.");
   }

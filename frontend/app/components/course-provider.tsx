@@ -38,7 +38,7 @@ type CourseResult = CoursePageData | string | null;
 
 const CourseDetailsContext = createContext<{
   results: Record<string, CourseResult>;
-  loadCourse: (courseId: string) => void;
+  loadCourse: (courseId: string, refresh?: boolean) => Promise<boolean> | undefined;
 } | null>(null);
 
 export function CourseProvider({ children }: { children: ReactNode }) {
@@ -115,22 +115,37 @@ export function CourseProvider({ children }: { children: ReactNode }) {
   // Keep in-flight and successful requests available across tab changes.
   const requests = useRef(new Map<string, Promise<CoursePageData>>());
 
-  const loadCourse = useCallback((courseId: string) => {
-    if (requests.current.has(courseId)) return;
+  const loadCourse = useCallback((courseId: string, refresh = false) => {
+    if (!refresh && requests.current.has(courseId)) return;
 
-    setResults((current) => ({ ...current, [courseId]: null }));
+    if (!refresh) setResults((current) => ({ ...current, [courseId]: null }));
     const request = Promise.all([
       fetchCourseData<CourseDetail>(`${courseId}/`),
       fetchCourseData<Review[]>(`${courseId}/reviews/`),
     ]).then(([course, reviews]) => ({ course, reviews }));
 
     requests.current.set(courseId, request);
-    request.then(
-      (data) => setResults((current) => ({ ...current, [courseId]: data })),
+    return request.then(
+      (data) => {
+        if (requests.current.get(courseId) !== request) return true;
+        setResults((current) => ({ ...current, [courseId]: data }));
+        if (refresh) {
+          setList((current) => ({
+            ...current,
+            courses: current.courses.map((course) => course.id === data.course.id ? data.course : course),
+          }));
+        }
+        return true;
+      },
       (error: unknown) => {
-        requests.current.delete(courseId);
-        const message = error instanceof Error ? error.message : "Could not load course data.";
-        setResults((current) => ({ ...current, [courseId]: message }));
+        if (requests.current.get(courseId) === request) {
+          requests.current.delete(courseId);
+          if (!refresh) {
+            const message = error instanceof Error ? error.message : "Could not load course data.";
+            setResults((current) => ({ ...current, [courseId]: message }));
+          }
+        }
+        return false;
       },
     );
   }, []);
@@ -150,6 +165,10 @@ export function useCourseList() {
 
 export function useCourses() {
   return useCourseList().courses;
+}
+
+export function useRefreshCourse() {
+  return useContext(CourseDetailsContext)?.loadCourse;
 }
 
 export function useCourseDetails(courseId: string): CourseResult {

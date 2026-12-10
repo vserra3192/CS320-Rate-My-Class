@@ -21,7 +21,7 @@ export function SelectedCourse({ children }: Props) {
 function CourseSelection({ children }: Props) {
   const courseId = useSearchParams().get("courseId");
   if (!courseId || !/^[1-9]\d*$/.test(courseId)) {
-    return <p><Link href="/">Choose a class</Link> to see its ratings.</p>;
+    return <p>Select a class from the <Link href="/">class list</Link> to see its ratings.</p>;
   }
   return <CourseRequest key={courseId} courseId={courseId}>{children}</CourseRequest>;
 }

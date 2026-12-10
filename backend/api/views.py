@@ -1,10 +1,12 @@
 from django.http import JsonResponse
 from rest_framework import serializers, status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 
 from . import data_access
+from .authentication import SupabaseAuthentication
 
 
 class CourseSearchSerializer(serializers.Serializer):
@@ -14,15 +16,6 @@ class CourseSearchSerializer(serializers.Serializer):
 
 
 class ReviewInputSerializer(serializers.Serializer):
-    overall_rating = serializers.IntegerField(min_value=1, max_value=5)
-    group_vs_solo = serializers.IntegerField(min_value=1, max_value=5)
-    presentations = serializers.IntegerField(min_value=1, max_value=5)
-    workload_in_class = serializers.IntegerField(min_value=1, max_value=5)
-    workload_out_of_class = serializers.IntegerField(min_value=1, max_value=5)
-    comment = serializers.CharField(max_length=1000, required=False, allow_blank=True)
-    semester = serializers.CharField(max_length=50, required=False, allow_blank=True)
-    anonymous = serializers.BooleanField(required=False, default=False)
-
     def validate(self, attrs):
         unexpected = set(self.initial_data) - set(self.fields)
         if unexpected:
@@ -30,6 +23,30 @@ class ReviewInputSerializer(serializers.Serializer):
                 {field: "This field cannot be submitted." for field in sorted(unexpected)}
             )
         return attrs
+
+
+class StudentReviewInputSerializer(ReviewInputSerializer):
+    overall_rating = serializers.IntegerField(min_value=1, max_value=5)
+    group_vs_solo = serializers.IntegerField(min_value=1, max_value=5)
+    presentations = serializers.IntegerField(min_value=1, max_value=5)
+    workload_in_class = serializers.IntegerField(min_value=1, max_value=5)
+    workload_out_of_class = serializers.IntegerField(min_value=1, max_value=5)
+    comment = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+    anonymous = serializers.BooleanField(required=False, default=False)
+
+
+class ProfessorCommentInputSerializer(ReviewInputSerializer):
+    comment = serializers.CharField(max_length=1000)
+
+
+def _review_input_serializer(request, *, partial=False):
+    serializer_class = {
+        "student": StudentReviewInputSerializer,
+        "professor": ProfessorCommentInputSerializer,
+    }.get(request.user.role)
+    if serializer_class is None:
+        raise PermissionDenied("A student or professor profile is required to post.")
+    return serializer_class(data=request.data, partial=partial)
 
 
 def _rating_summary(reviews):
@@ -51,6 +68,7 @@ def _rating_counts(reviews):
 
 
 def _course_with_summary(course, reviews, detailed=False):
+    reviews = [review for review in reviews if review.get("author_role") != "professor"]
     response = {
         **course,
         "review_count": len(reviews),
@@ -79,7 +97,7 @@ def _public_review(review):
 
 
 def _is_owner(request, review):
-    return str(review["author_id"]) == str(request.user.pk)
+    return review["author_id"] is not None and str(review["author_id"]) == str(request.user.pk)
 
 
 def health(request):
@@ -122,6 +140,7 @@ def course_detail(request, course_id):
 
 
 @api_view(["GET", "POST"])
+@authentication_classes([SupabaseAuthentication])
 @permission_classes([IsAuthenticatedOrReadOnly])
 def course_reviews(request, course_id):
     course = data_access.get_course(course_id)
@@ -129,10 +148,17 @@ def course_reviews(request, course_id):
         return Response({"detail": "Course not found."}, status=status.HTTP_404_NOT_FOUND)
 
     if request.method == "GET":
+        if request.query_params.get("mine") == "1":
+            if not request.user.is_authenticated:
+                raise PermissionDenied("Sign in to manage your reviews.")
+            return Response(
+                data_access.list_owned_review_ids(course_id, request.user.pk),
+                headers={"Cache-Control": "private, no-store"},
+            )
         reviews = data_access.list_reviews(course_id)
         return Response([_public_review(review) for review in reviews])
 
-    serializer = ReviewInputSerializer(data=request.data)
+    serializer = _review_input_serializer(request)
     serializer.is_valid(raise_exception=True)
     review = data_access.create_review(
         course_id=course_id,
@@ -143,6 +169,7 @@ def course_reviews(request, course_id):
 
 
 @api_view(["PATCH", "DELETE"])
+@authentication_classes([SupabaseAuthentication])
 @permission_classes([IsAuthenticatedOrReadOnly])
 def review_detail(request, review_id):
     review = data_access.get_review(review_id)
@@ -159,7 +186,7 @@ def review_detail(request, review_id):
             return Response({"detail": "Review not found."}, status=status.HTTP_404_NOT_FOUND)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    serializer = ReviewInputSerializer(data=request.data, partial=True)
+    serializer = _review_input_serializer(request, partial=True)
     serializer.is_valid(raise_exception=True)
     if not serializer.validated_data:
         return Response(
