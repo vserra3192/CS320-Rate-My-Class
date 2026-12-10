@@ -296,7 +296,6 @@ function RatingsContent({ course, reviews }: CoursePageData) {
               </div>
             ))}
           </div>
-
         </div>
       </div>
     </main>

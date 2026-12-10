@@ -8,9 +8,6 @@ import { useCourseList } from "./components/course-provider";
 const assetPathPrefix = "/figma";
 const imgSearch = `${assetPathPrefix}/eb0a0.svg`;
 const imgX = `${assetPathPrefix}/04b91.svg`;
-const imgSlidersHorizontal = `${assetPathPrefix}/d8b84.svg`;
-const imgChevronDown = `${assetPathPrefix}/eb9cb.svg`;
-
 
 export default function ClassSearchAndResults() {
   const [search, setSearch] = useState("");
@@ -21,7 +18,6 @@ export default function ClassSearchAndResults() {
         [code, title].some((value) => value?.toLowerCase().includes(query)),
       )
     : courses.slice(0, 6);
-
   function handleSearch() {
     setQuery(search.trim().toLowerCase());
   }
@@ -74,38 +70,6 @@ export default function ClassSearchAndResults() {
             >
               Search Classes
             </button>
-        </div>
-        <div className="content-stretch flex gap-[12px] items-center overflow-clip relative shrink-0 w-full" data-node-id="25:39" data-name="Filter controls">
-          <div className="relative shrink-0 size-[18px]" data-node-id="25:899" data-name="sliders-horizontal">
-            <Image alt="" width={18} height={18} className="absolute block inset-0 max-w-none size-full" src={imgSlidersHorizontal} unoptimized />
-          </div>
-          <div className="bg-[#eaf3ec] border border-[#eaf3ec] border-solid content-stretch flex gap-[12px] h-[40px] items-center overflow-clip px-[14px] relative rounded-[8px] shrink-0" data-node-id="25:41" data-name="Filter">
-            <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#16734c] text-[13px] whitespace-nowrap" data-node-id="25:42">
-              Department: Computer Science
-            </p>
-            <div className="relative shrink-0 size-[14px]" data-node-id="25:902" data-name="chevron-down">
-              <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown} unoptimized />
-            </div>
-          </div>
-          <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex gap-[12px] h-[40px] items-center overflow-clip px-[14px] relative rounded-[8px] shrink-0" data-node-id="25:47" data-name="Filter">
-            <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="25:48">
-              Workload: Any
-            </p>
-            <div className="relative shrink-0 size-[14px]" data-node-id="25:908" data-name="chevron-down">
-              <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown} unoptimized />
-            </div>
-          </div>
-          <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex gap-[12px] h-[40px] items-center overflow-clip px-[14px] relative rounded-[8px] shrink-0" data-node-id="25:50" data-name="Filter">
-            <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="25:51">
-              Collaboration: Any
-            </p>
-            <div className="relative shrink-0 size-[14px]" data-node-id="25:911" data-name="chevron-down">
-              <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown} unoptimized />
-            </div>
-          </div>
-          <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#16734c] text-[13px] whitespace-nowrap" data-node-id="25:53">
-            Reset
-          </p>
         </div>
         {!process.env.NEXT_PUBLIC_API_URL && <p className="text-sm text-[#69756d]">Sample course data</p>}
         <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col items-start overflow-clip relative rounded-[12px] shrink-0 w-full" data-node-id="25:62" data-name="Class comparison list">
