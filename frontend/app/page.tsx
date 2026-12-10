@@ -14,7 +14,36 @@ const imgChevronDown = `${assetPathPrefix}/eb9cb.svg`;
 
 export default function ClassSearchAndResults() {
   const [search, setSearch] = useState("");
-  const { courses, loading, error, count, nextOffset, searchCourses, loadMore } = useCourseList();
+  const { courses, loading, error, count, offset, nextOffset, searchCourses, previousPage, nextPage } = useCourseList();
+
+  function pagination(label: string) {
+    const start = courses.length ? offset + 1 : 0;
+    const end = courses.length ? offset + courses.length : 0;
+    const range = count ? `${start}–${end} of ${count.toLocaleString()}` : "0 results";
+    const buttonClass = "flex size-9 items-center justify-center rounded-md text-[22px] text-[#18332b] hover:bg-[#eaf3ec] cursor-pointer disabled:opacity-40 disabled:cursor-default";
+
+    return (
+      <nav aria-label={label} className="flex w-full items-center justify-end gap-2">
+        <span role="status" className="text-sm text-[#69756d] tabular-nums">
+          {loading ? "Loading…" : range}
+        </span>
+        <button type="button" aria-label="Previous page" title="Previous page"
+          disabled={loading || offset === 0} onClick={() => {
+            previousPage();
+            window.scrollTo({ top: 0 });
+          }} className={buttonClass}>
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button type="button" aria-label="Next page" title="Next page"
+          disabled={loading || nextOffset === null} onClick={() => {
+            nextPage();
+            window.scrollTo({ top: 0 });
+          }} className={buttonClass}>
+          <span aria-hidden="true">›</span>
+        </button>
+      </nav>
+    );
+  }
 
   function handleSearch() {
     searchCourses(search);
@@ -104,6 +133,8 @@ export default function ClassSearchAndResults() {
           </button>
         </div>
         {!process.env.NEXT_PUBLIC_API_URL && <p className="text-sm text-[#69756d]">Sample course data</p>}
+        {pagination("Course pagination (top)")}
+        {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
         <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col items-start overflow-clip relative rounded-[12px] shrink-0 w-full" data-node-id="25:62" data-name="Class comparison list">
           <div className="[word-break:break-word] bg-[#f1f3ee] content-stretch flex font-semibold gap-[24px] items-center not-italic overflow-clip px-[24px] py-[18px] relative shrink-0 w-full" data-node-id="25:63" data-name="List headings">
             <p className="leading-[normal] relative shrink-0 text-[#69756d] text-[12px] w-[292px]" data-node-id="25:64">{`CLASS & PROFESSOR`}</p>
@@ -146,20 +177,7 @@ export default function ClassSearchAndResults() {
             />
           ))}
         </div>
-        <div className="flex w-full flex-col items-center gap-3">
-          {(!loading || courses.length > 0) && (
-            <p className="text-sm text-[#69756d]" role="status">
-              Showing {courses.length} of {count} courses
-            </p>
-          )}
-          {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
-          {nextOffset !== null && (
-            <button type="button" onClick={loadMore} disabled={loading}
-              className="rounded-[8px] bg-[#16734c] px-6 py-3 text-sm font-semibold text-white cursor-pointer disabled:opacity-50">
-              {loading ? "Loading…" : "Load More"}
-            </button>
-          )}
-        </div>
+        {count > 0 && pagination("Course pagination (bottom)")}
       </div>
     </main>
   );

@@ -51,7 +51,7 @@ def _review_data(review):
     return data
 
 
-def list_courses(search="", limit=10, offset=0):
+def list_courses(search="", limit=20, offset=0):
     Course = _model("Course")
     courses = Course.objects.all().order_by("id")
     if search:

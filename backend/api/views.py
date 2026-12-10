@@ -9,7 +9,7 @@ from . import data_access
 
 class CourseSearchSerializer(serializers.Serializer):
     search = serializers.CharField(required=False, default="", allow_blank=True, max_length=200)
-    limit = serializers.IntegerField(required=False, default=10, min_value=1, max_value=100)
+    limit = serializers.IntegerField(required=False, default=20, min_value=1, max_value=100)
     offset = serializers.IntegerField(required=False, default=0, min_value=0, max_value=2147483647)
 
 
