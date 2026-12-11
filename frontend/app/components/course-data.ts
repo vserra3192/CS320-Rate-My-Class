@@ -14,6 +14,12 @@ export type Course = {
   };
 };
 
+export type CoursePage = {
+  count: number;
+  next_offset: number | null;
+  results: Course[];
+};
+
 export type Review = {
   id: number;
   author: string;
