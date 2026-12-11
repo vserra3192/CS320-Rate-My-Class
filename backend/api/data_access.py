@@ -1,6 +1,6 @@
 from django.apps import apps
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from rest_framework.exceptions import APIException
 
 
@@ -58,7 +58,7 @@ def list_courses(search="", limit=20, offset=0):
     Course = _model("Course")
     courses = Course.objects.all().order_by("id")
     if search:
-        courses = courses.filter(title__icontains=search)
+        courses = courses.filter(Q(title__icontains=search) | Q(code__icontains=search))
 
     count = courses.count()
     page = courses[offset:offset + limit]
