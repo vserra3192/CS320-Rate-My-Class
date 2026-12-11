@@ -11,15 +11,62 @@ const imgX = `${assetPathPrefix}/04b91.svg`;
 
 export default function ClassSearchAndResults() {
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const { courses, loading, error } = useCourseList();
-  const matches = query
-    ? courses.filter(({ code, title }) =>
-        [code, title].some((value) => value?.toLowerCase().includes(query)),
-      )
-    : courses.slice(0, 6);
+  const {
+  courses, loading, error, count,
+  offset, nextOffset, searchCourses,
+  previousPage, nextPage
+} = useCourseList();
+
+function pagination(label: string) {
+  const start = courses.length ? offset + 1 : 0;
+  const end = courses.length ? offset + courses.length : 0;
+  const range = count
+    ? `${start}–${end} of ${count.toLocaleString()}`
+    : "0 results";
+
+  const buttonClass = "flex size-9 items-center justify-center rounded-md text-[22px] text-[#18332b] hover:bg-[#eaf3ec] cursor-pointer disabled:opacity-40 disabled:cursor-default";
+
+  return (
+    <nav aria-label={label} className="flex w-full items-center justify-end gap-2">
+      <span role="status" className="text-sm text-[#69756d] tabular-nums">
+        {loading ? "Loading…" : range}
+      </span>
+      <button
+        type="button"
+        aria-label="Previous page"
+        title="Previous page"
+        disabled={loading || offset === 0}
+        onClick={() => {
+          previousPage();
+          window.scrollTo({ top: 0 });
+        }}
+        className={buttonClass}
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+      <button
+        type="button"
+        aria-label="Next page"
+        title="Next page"
+        disabled={loading || nextOffset === null}
+        onClick={() => {
+          nextPage();
+          window.scrollTo({ top: 0 });
+        }}
+        className={buttonClass}
+      >
+        <span aria-hidden="true">›</span>
+      </button>
+    </nav>
+  );
+}
   function handleSearch() {
-    setQuery(search.trim().toLowerCase());
+    searchCourses(search);
+  }
+
+  function clearSearch() {
+    setSearch("");
+    searchCourses("");
   }
 
   return (
@@ -46,10 +93,7 @@ export default function ClassSearchAndResults() {
               <button
                 type="button"
                 aria-label="Clear search"
-                onClick={() => {
-                  setSearch("");
-                  setQuery("");
-                }}
+                onClick={clearSearch}
                 className="relative shrink-0 size-[16px] cursor-pointer"
               >
                 <Image
@@ -72,6 +116,8 @@ export default function ClassSearchAndResults() {
             </button>
         </div>
         {!process.env.NEXT_PUBLIC_API_URL && <p className="text-sm text-[#69756d]">Sample course data</p>}
+        {pagination("Course pagination (top)")}
+        {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
         <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex flex-col items-start overflow-clip relative rounded-[12px] shrink-0 w-full" data-node-id="25:62" data-name="Class comparison list">
           <div className="[word-break:break-word] bg-[#f1f3ee] content-stretch flex font-semibold gap-[24px] items-center not-italic overflow-clip px-[24px] py-[18px] relative shrink-0 w-full" data-node-id="25:63" data-name="List headings">
             <p className="leading-[normal] relative shrink-0 text-[#69756d] text-[12px] w-[292px]" data-node-id="25:64">{`CLASS & PROFESSOR`}</p>
@@ -95,10 +141,9 @@ export default function ClassSearchAndResults() {
               <p className="leading-[1.4]">out of class</p>
             </div>
           </div>
-          {loading && <p className="p-6" role="status">Loading classes…</p>}
-          {error && <p className="p-6" role="alert">{error}</p>}
-          {!loading && !error && matches.length === 0 && <p className="p-6">No courses found.</p>}
-          {matches.map((course) => (
+          {loading && courses.length === 0 && <p className="p-6" role="status">Loading classes…</p>}
+          {!loading && !error && courses.length === 0 && <p className="p-6">No courses found.</p>}
+          {courses.map((course) => (
             <ClassResult
               key={course.id}
               courseId={course.id}
@@ -115,6 +160,7 @@ export default function ClassSearchAndResults() {
             />
           ))}
         </div>
+        {count > 0 && pagination("Course pagination (bottom)")}
       </div>
     </main>
   );
