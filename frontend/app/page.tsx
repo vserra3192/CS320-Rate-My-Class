@@ -11,13 +11,55 @@ const imgX = `${assetPathPrefix}/04b91.svg`;
 
 export default function ClassSearchAndResults() {
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const { courses, loading, error } = useCourseList();
-  const matches = query
-    ? courses.filter(({ code, title }) =>
-        [code, title].some((value) => value?.toLowerCase().includes(query)),
-      )
-    : courses.slice(0, 6);
+  const {
+  courses, loading, error, count,
+  offset, nextOffset, searchCourses,
+  previousPage, nextPage
+} = useCourseList();
+
+function pagination(label: string) {
+  const start = courses.length ? offset + 1 : 0;
+  const end = courses.length ? offset + courses.length : 0;
+  const range = count
+    ? `${start}–${end} of ${count.toLocaleString()}`
+    : "0 results";
+
+  const buttonClass = "flex size-9 items-center justify-center rounded-md text-[22px] text-[#18332b] hover:bg-[#eaf3ec] cursor-pointer disabled:opacity-40 disabled:cursor-default";
+
+  return (
+    <nav aria-label={label} className="flex w-full items-center justify-end gap-2">
+      <span role="status" className="text-sm text-[#69756d] tabular-nums">
+        {loading ? "Loading…" : range}
+      </span>
+      <button
+        type="button"
+        aria-label="Previous page"
+        title="Previous page"
+        disabled={loading || offset === 0}
+        onClick={() => {
+          previousPage();
+          window.scrollTo({ top: 0 });
+        }}
+        className={buttonClass}
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+      <button
+        type="button"
+        aria-label="Next page"
+        title="Next page"
+        disabled={loading || nextOffset === null}
+        onClick={() => {
+          nextPage();
+          window.scrollTo({ top: 0 });
+        }}
+        className={buttonClass}
+      >
+        <span aria-hidden="true">›</span>
+      </button>
+    </nav>
+  );
+}
   function handleSearch() {
     searchCourses(search);
   }
