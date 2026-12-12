@@ -12,7 +12,6 @@ import { ReviewActions, useOwnedReviewIds } from "../../components/review-action
 
 const assetPathPrefix = "/figma";
 const imgArrowLeft = `${assetPathPrefix}/9361d.svg`;
-const imgChevronDown = `${assetPathPrefix}/9bfbe.svg`;
 const imgUserRound = `${assetPathPrefix}/ef811.svg`;
 const imgChevronDown1 = `${assetPathPrefix}/6fe4c.svg`;
 
@@ -248,26 +247,6 @@ function RatingsContent({ course, reviews }: CoursePageData) {
               <p className="[word-break:break-word] font-bold leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[24px] whitespace-nowrap" data-node-id="37:105">
                 Professor comments
               </p>
-              <div className="content-stretch flex gap-[10px] items-center overflow-clip relative shrink-0" data-node-id="37:106" data-name="Review sort">
-                <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#69756d] text-[13px] whitespace-nowrap" data-node-id="37:107">
-                  Newest first
-                </p>
-                <div className="relative shrink-0 size-[14px]" data-node-id="37:108" data-name="chevron-down">
-                  <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown} unoptimized />
-                </div>
-              </div>
-            </div>
-            <div className="content-stretch flex gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="37:110" data-name="Comment filters">
-              <div className="bg-[#eaf3ec] border border-[#16734c] border-solid content-stretch flex items-start overflow-clip px-[14px] py-[9px] relative rounded-[8px] shrink-0" data-node-id="37:111" data-name="Comment filter">
-                <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#16734c] text-[12px] whitespace-nowrap" data-node-id="37:112">
-                  All {visibleReviews.length}
-                </p>
-              </div>
-              <div className="bg-white border border-[#dde4dc] border-solid content-stretch flex items-start overflow-clip px-[14px] py-[9px] relative rounded-[8px] shrink-0" data-node-id="37:113" data-name="Comment filter">
-                <p className="[word-break:break-word] font-semibold leading-[normal] not-italic relative shrink-0 text-[#69756d] text-[12px] whitespace-nowrap" data-node-id="37:114">
-                  {course.professor}
-                </p>
-              </div>
             </div>
             {visibleReviews.length === 0 && <p>No professor comments yet.</p>}
             {visibleReviews.map((review) => (

@@ -13,7 +13,6 @@ import { ReviewActions, useOwnedReviewIds } from "../components/review-actions";
 
 const assetPathPrefix = "/figma";
 const imgArrowLeft = `${assetPathPrefix}/5f02d.svg`;
-const imgChevronDown = `${assetPathPrefix}/eb9cb.svg`;
 const imgUserRound = `${assetPathPrefix}/67edd.svg`;
 const imgStar = `${assetPathPrefix}/40d71.svg`;
 const imgChevronDown1 = `${assetPathPrefix}/d2943.svg`;
@@ -504,14 +503,6 @@ function RatingsContent({ course, reviews }: CoursePageData) {
               <p className="[word-break:break-word] font-bold leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[24px] whitespace-nowrap" data-node-id="25:401">
                 Student reviews
               </p>
-              <div className="content-stretch flex gap-[10px] items-center overflow-clip relative shrink-0" data-node-id="25:402" data-name="Review sort">
-                <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#69756d] text-[13px] whitespace-nowrap" data-node-id="25:403">
-                  Most recent
-                </p>
-                <div className="relative shrink-0 size-[14px]" data-node-id="25:941" data-name="chevron-down">
-                  <Image alt="" width={14} height={14} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown} unoptimized />
-                </div>
-              </div>
             </div>
             <div className="content-stretch flex gap-[8px] items-start overflow-clip relative shrink-0 w-full" data-node-id="25:405" data-name="Review filters">
               <div className="bg-[#eaf3ec] border border-[#16734c] border-solid content-stretch flex items-start overflow-clip px-[14px] py-[9px] relative rounded-[8px] shrink-0" data-node-id="25:406" data-name="Review filter">
