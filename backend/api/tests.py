@@ -1,5 +1,9 @@
 from unittest.mock import patch
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TransactionTestCase
+from django.db import connection
+from .models import Course
+from .data_access import list_courses
+from .views import _rating_summary, StudentReviewInputSerializer, ProfessorCommentInputSerializer
 
 # Create your tests here.
 
@@ -61,3 +65,95 @@ class CoursePaginationTests(SimpleTestCase):
         for params in ({"limit": 0}, {"limit": 101}, {"offset": -1}, {"offset": "abc"}):
             with self.subTest(params=params):
                 self.assertEqual(self.client.get("/api/v1/courses/", params).status_code, 400)
+
+class ReviewTests(SimpleTestCase):
+    def test_review_avg(self):
+        reviews = [
+            {"overall_rating": 4},
+            {"overall_rating": 5},
+        ]
+        self.assertEqual(_rating_summary(reviews)["overall_rating"], 4.5) #review average is calculated correctly
+
+        reviews.append({"overall_rating": 3})
+        self.assertEqual(_rating_summary(reviews)["overall_rating"], 4.0) #review avg is updated when review included
+
+        reviews.remove({"overall_rating": 5})
+        self.assertEqual(_rating_summary(reviews)["overall_rating"], 3.5) #review avg is updated when review deleted
+
+    def test_comments_optional(self): 
+        data = {
+            "overall_rating": 4,
+            "group_vs_solo": 3,
+            "presentations": 5,
+            "workload_in_class": 2,
+            "workload_out_of_class": 4,
+        }
+
+        student = StudentReviewInputSerializer(data = data)
+        prof = ProfessorCommentInputSerializer(data = {})
+
+        self.assertTrue(student.is_valid(), student.errors) # student can submit review without comment
+        self.assertNotIn("comment", student.validated_data) 
+
+        self.assertFalse(prof.is_valid()) #validation should fail since there's no comment in data
+        self.assertIn("comment", prof.errors) # prof cannot submit review without comment
+
+    def test_comments_maxlength(self): # review comment is limited to 1000 characters
+        data = {
+            "overall_rating": 4,
+            "group_vs_solo": 3,
+            "presentations": 5,
+            "workload_in_class": 2,
+            "workload_out_of_class": 4,
+            "comment": "w"*1000
+        }
+
+        student = StudentReviewInputSerializer(data = data)
+        prof = ProfessorCommentInputSerializer(data = {"comment": data["comment"]})
+
+        self.assertTrue(student.is_valid(), student.errors)
+        self.assertTrue(prof.is_valid(), prof.errors)
+
+        data["comment"] = "w"*1001
+        student = StudentReviewInputSerializer(data = data)
+        prof = ProfessorCommentInputSerializer(data = {"comment": data["comment"]})
+        
+        self.assertFalse(student.is_valid())
+        self.assertIn("comment", student.errors)
+
+        self.assertFalse(prof.is_valid())
+        self.assertIn("comment", prof.errors)
+
+class SearchTests(TransactionTestCase):
+
+    def test_relevant_search_results(self):
+        with connection.schema_editor() as editor:
+            editor.create_model(Course)
+
+        try:
+            Course.objects.create(
+                title="Radioactive Biology",
+                professor="Peter Parker",
+                code="BIO616"
+            )
+
+            Course.objects.create(
+                title="Advances in Cyberbio",
+                professor="Dr. Heimerdinger",
+                code="CYB413"
+            )
+
+            count, results = list_courses(search="bio")
+            self.assertEqual(count, 2) #query returns relevant search results
+
+            count, results = list_courses(search="RaDiO")
+            self.assertEqual(count, 1)
+            self.assertEqual(results[0]["title"], "Radioactive Biology") #search results are not case-sensitive
+
+            count, results = list_courses(search="616")
+            self.assertEqual(count, 1)
+            self.assertEqual(results[0]["title"], "Radioactive Biology") #search results work for course numbers
+
+        finally:
+            with connection.schema_editor() as editor:
+                editor.delete_model(Course)
