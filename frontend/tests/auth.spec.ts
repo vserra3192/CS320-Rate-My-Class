@@ -112,14 +112,24 @@ test('send password reset email', async ({ page }) => {
 //Check create account invalid email
 
 
-const TEST_EMAIL = 'riazahamedf@gmail.com';
-const TEST_PASSWORD = 'password';
+const TEST_EMAIL = process.env.TEST_EMAIL!;
+const TEST_PASSWORD = process.env.TEST_PASSWORD!;
+
+const PROFESSOR_TEST_EMAIL = process.env.PROFESSOR_TEST_EMAIL!;
+const PROFESSOR_TEST_PASSWORD = process.env.PROFESSOR_TEST_PASSWORD!;
 
 
 async function signIn(page: Page) {
     await page.goto('/auth');
     await page.getByLabel('Email address').fill(TEST_EMAIL);
     await page.getByLabel('Password').fill(TEST_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+async function profsignIn(page: Page) {
+    await page.goto('/auth');
+    await page.getByLabel('Email address').fill(PROFESSOR_TEST_EMAIL);
+    await page.getByLabel('Password').fill(PROFESSOR_TEST_PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
@@ -137,7 +147,7 @@ test('incorrect password', async ({page}) => {
     await page.getByLabel('Password').fill('111');
     await page.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page.getByText('Invalid login credentials')).toBeVisible();
+    await expect(page.getByText('Invalid login credentials')).toBeVisible({timeout: 5000});
 });
 
 //Check invalid email entries
@@ -159,4 +169,127 @@ test('empty email + password', async ({page}) => {
     await expect(page.getByText('Please enter your password.')).toBeVisible();
 });
 
+//Check inability to post review when signed out
+test('signed out review attempt', async ({page}) => {
+    await page.goto('/ratings?courseId=1');
+    
+    await page.getByRole('button', {name: 'Rate this class'}).click();
 
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', {name: '5'}).click();
+    await expect(page.getByRole('dialog').getByRole('button', {name: 'Post review'})).toBeDisabled();
+    await expect(page.getByRole('dialog').getByRole('link', {name: 'Sign in'})).toBeVisible();
+});
+
+//Check posting when signed in as a student
+test('signed in review attempt as a student', async ({page}) => {
+    await signIn(page);
+    await page.waitForTimeout(5000);
+    await page.goto('/ratings?courseId=1');
+    
+    await page.getByRole('button', {name: 'Rate this class'}).click();
+
+    const review = page.getByRole('dialog');
+
+    await expect(review).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', {name: '5'}).click();
+
+    await page.route(
+        '**/api/v1/courses/1/reviews/',
+        async route => {
+            if (route.request().method() !== 'POST') {
+                await route.continue();
+                return;
+            }
+
+            await route.fulfill({
+                status: 201,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    id: 10,
+                    author: 'Test Student',
+                    author_role: 'student',
+                    overall_rating: 5,
+                    comment: 'This is a test review.'
+                })
+            });
+        }
+    );
+    await expect(review.getByRole('button', {name: 'Post review'})).toBeEnabled();
+
+    const responsePromise = page.waitForResponse(response =>
+    response.url().endsWith('/api/v1/courses/1/reviews/') &&
+    response.request().method() === 'POST');
+
+    await review.getByRole('button', {name: 'Post review'}).click();
+    const response = await responsePromise;
+    expect(response.status()).toBe(201);
+});
+
+//Signed in as student professor comment should be unavailable
+test('professor add comment shouldnt be visible to students', async ({page}) => {
+    await page.goto('/ratings/professor?courseId=1');
+
+    await expect(page.getByRole('button', { name: 'Add a comment' })).not.toBeVisible();
+
+});
+
+//Check posting when signed in as a professor
+test('signed in comment attempt as a professor', async ({page}) => {
+    await profsignIn(page);
+    await page.waitForTimeout(5000);
+    await page.goto('/ratings/professor?courseId=1');
+
+    await page.getByRole('button', {name: 'Add a comment'}).click();
+
+    const review = page.getByRole('dialog');
+
+    await expect(review).toBeVisible();
+
+    await review.getByLabel('Comment', {exact: true}).fill('This is a test professor comment.');
+
+    await page.route(
+        '**/api/v1/courses/1/reviews/',
+        async route => {
+            if (route.request().method() !== 'POST') {
+                await route.continue();
+                return;
+            }
+
+            await route.fulfill({
+                status: 201,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    id: 11,
+                    author: 'Test Professor',
+                    author_role: 'professor',
+                    comment: 'This is a test professor comment.'
+                })
+            });
+        }
+    );
+
+    await expect(review.getByRole('button', {
+        name: 'Post comment'
+    })).toBeEnabled();
+
+    const responsePromise = page.waitForResponse(response =>
+        response.url().endsWith('/api/v1/courses/1/reviews/') &&
+        response.request().method() === 'POST');
+
+    await review.getByRole('button', {name: 'Post comment'}).click();
+
+    const response = await responsePromise;
+    expect(response.status()).toBe(201);
+
+    await expect(review.getByRole('status')).toContainText('Posted.');
+});
+
+//Signed in as professor student rating should be unavailable
+test('student rating button shouldnt be visible to professors', async ({page}) => {
+    await profsignIn(page);
+    await page.waitForTimeout(5000);
+    await page.goto('/ratings?courseId=1');
+
+    await expect(page.getByRole('button', {name: 'Rate this class'})).not.toBeVisible();
+});
