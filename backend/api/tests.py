@@ -1,5 +1,9 @@
 from unittest.mock import patch
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TransactionTestCase
+from django.db import connection
+from .models import Course
+from .data_access import list_courses
+from .views import _rating_summary, StudentReviewInputSerializer, ProfessorCommentInputSerializer
 
 # Create your tests here.
 
