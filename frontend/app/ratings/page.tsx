@@ -15,7 +15,6 @@ const assetPathPrefix = "/figma";
 const imgArrowLeft = `${assetPathPrefix}/5f02d.svg`;
 const imgUserRound = `${assetPathPrefix}/67edd.svg`;
 const imgStar = `${assetPathPrefix}/40d71.svg`;
-const imgChevronDown1 = `${assetPathPrefix}/d2943.svg`;
 
 export default function ClassDetailStudentView() {
   return (
@@ -109,9 +108,6 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="25:474">
                     {[course.code, course.title].filter(Boolean).join(" · ")}
                   </p>
-                  <div className="relative shrink-0 size-[16px]" data-node-id="25:962" data-name="chevron-down">
-                    <Image alt="" width={16} height={16} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown1} unoptimized />
-                  </div>
                 </div>
               </div>
               <div className="content-stretch flex flex-col gap-[10px] items-start overflow-clip relative shrink-0 w-full" data-node-id="33:6" data-name="Overall rating">
