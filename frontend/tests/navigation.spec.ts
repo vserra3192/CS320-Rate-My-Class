@@ -15,8 +15,7 @@ test('go back to search page from ratings page', async({ page }) =>{
   await page.goto('/ratings\?courseId=1');
 
   await page
-    .getByRole('link', {name: 'All classes', exact: true})
-    .first()
+    .getByRole('link', {name: 'All classes'})
     .click()
 
   await expect(page).toHaveURL(/\/$/);
@@ -26,7 +25,7 @@ test('go to professor view from students view', async({ page }) =>{
   await page.goto('/ratings?courseId=1');
 
   await page
-    .getByRole('link', {name: 'Professor view', exact: true})
+    .getByRole('link', {name: 'Professor view'})
     .first()
     .click()
 
