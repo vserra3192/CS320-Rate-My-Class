@@ -13,7 +13,6 @@ import { ReviewActions, useOwnedReviewIds } from "../../components/review-action
 const assetPathPrefix = "/figma";
 const imgArrowLeft = `${assetPathPrefix}/9361d.svg`;
 const imgUserRound = `${assetPathPrefix}/ef811.svg`;
-const imgChevronDown1 = `${assetPathPrefix}/6fe4c.svg`;
 
 export default function ClassDetailProfessorView() {
   return (
@@ -80,9 +79,6 @@ function RatingsContent({ course, reviews }: CoursePageData) {
                   <p className="[word-break:break-word] font-normal leading-[normal] not-italic relative shrink-0 text-[#18332b] text-[13px] whitespace-nowrap" data-node-id="37:183">
                     {[course.code, course.title].filter(Boolean).join(" · ")}
                   </p>
-                  <div className="relative shrink-0 size-[16px]" data-node-id="37:184" data-name="chevron-down">
-                    <Image alt="" width={16} height={16} className="absolute block inset-0 max-w-none size-full" src={imgChevronDown1} unoptimized />
-                  </div>
                 </div>
               </div>
               <div className="flex w-full flex-col gap-[8px]">

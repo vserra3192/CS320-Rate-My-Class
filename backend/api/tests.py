@@ -1,7 +1,9 @@
 from unittest.mock import patch
+from uuid import uuid4
 from django.test import SimpleTestCase, TransactionTestCase
 from django.db import connection
-from .models import Course
+from rest_framework.test import APIClient
+from .models import Course, Profile, Review
 from .data_access import list_courses
 from .views import _rating_summary, StudentReviewInputSerializer, ProfessorCommentInputSerializer
 
