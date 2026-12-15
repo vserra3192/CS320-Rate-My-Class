@@ -1,7 +1,9 @@
 from unittest.mock import patch
+from uuid import uuid4
 from django.test import SimpleTestCase, TransactionTestCase
 from django.db import connection
-from .models import Course
+from rest_framework.test import APIClient
+from .models import Course, Profile, Review
 from .data_access import list_courses
 from .views import _rating_summary, StudentReviewInputSerializer, ProfessorCommentInputSerializer
 
@@ -124,12 +126,89 @@ class ReviewTests(SimpleTestCase):
         self.assertFalse(prof.is_valid())
         self.assertIn("comment", prof.errors)
 
-class SearchTests(TransactionTestCase):
 
+class ReviewPermissionTests(TransactionTestCase):
+    def setUp(self):
+        with connection.schema_editor() as editor:
+            editor.create_model(Course)
+            editor.create_model(Profile)
+            editor.create_model(Review)
+
+        self.client = APIClient()
+        self.student = Profile.objects.create(id=uuid4(), role="student")
+        self.course = Course.objects.create(title="Software Engineering", code="CS320")
+        self.url = f"/api/v1/courses/{self.course.id}/reviews/"
+        self.data = {
+            "overall_rating": 4,
+            "group_vs_solo": 3,
+            "presentations": 5,
+            "workload_in_class": 2,
+            "workload_out_of_class": 4,
+            "comment": "The labs were helpful."
+        }
+
+    def tearDown(self):
+        with connection.schema_editor() as editor:
+            editor.delete_model(Review)
+            editor.delete_model(Profile)
+            editor.delete_model(Course)
+
+    def test_student_can_post_review(self):
+        self.client.force_authenticate(user=self.student)
+        response = self.client.post(self.url, self.data, format="json")
+
+        self.assertEqual(response.status_code, 201)
+        review = Review.objects.get(course=self.course)
+        self.assertEqual(review.author, self.student)
+        self.assertEqual(review.overall_rating, 4)
+        self.assertEqual(review.comment, self.data["comment"])
+
+    def test_overall_rating_required(self):
+        self.client.force_authenticate(user=self.student)
+        del self.data["overall_rating"]
+        response = self.client.post(self.url, self.data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("overall_rating", response.json())
+        self.assertFalse(Review.objects.exists())
+
+    def test_student_cannot_edit_or_delete_another_review(self):
+        author = Profile.objects.create(id=uuid4(), role="student")
+        review = Review.objects.create(course=self.course, author=author, **self.data)
+        url = f"/api/v1/reviews/{review.id}/"
+        self.client.force_authenticate(user=self.student)
+
+        edit = self.client.patch(url, {"comment": "Changed"}, format="json")
+        delete = self.client.delete(url)
+
+        self.assertEqual(edit.status_code, 403)
+        self.assertEqual(delete.status_code, 403)
+        review.refresh_from_db()
+        self.assertEqual(review.comment, self.data["comment"])
+
+    def test_guest_cannot_edit_or_delete_review(self):
+        review = Review.objects.create(course=self.course, author=self.student, **self.data)
+        url = f"/api/v1/reviews/{review.id}/"
+
+        edit = self.client.patch(url, {"comment": "Changed"}, format="json")
+        delete = self.client.delete(url)
+
+        self.assertEqual(edit.status_code, 401)
+        self.assertEqual(delete.status_code, 401)
+        review.refresh_from_db()
+        self.assertEqual(review.comment, self.data["comment"])
+
+    def test_guest_cannot_post_review(self):
+        response = self.client.post(self.url, self.data, format="json")
+
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(Review.objects.exists())
+
+
+class SearchTests(TransactionTestCase):
     def test_relevant_search_results(self):
         with connection.schema_editor() as editor:
             editor.create_model(Course)
-
         try:
             Course.objects.create(
                 title="Radioactive Biology",
