@@ -2,8 +2,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 
-dotenv.config({ path: '.env.tests.local' });
-
+if (!process.env.CI) {
+    dotenv.config({ path: '.env.tests.local' });
+}
 export default defineConfig({
     testDir: './tests',
     use: {
