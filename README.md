@@ -84,7 +84,7 @@ docker info
 
 ### 1. Clone the Repository
 
-Open a terminal and run the following commands to clone the `main` branch, which contains the team's integrated application code:
+Open a terminal and run the following commands to clone the repository:
 
 ```bash
 git clone  https://github.com/vserra3192/CS320-Rate-My-Class.git
@@ -102,8 +102,7 @@ Create a file named `.env` in the root folder and add the following environment 
 DATABASE_URL=your_database_connection_string
 DJANGO_SECRET_KEY=your_django_secret_key
 ```
-
-A `.env.example` file is provided for reference. Both values should be kept private and should not be committed to the repository.
+A `.env.example` file is provided for reference. Keep both values private and never commit your `.env` file to GitHub.
 
 In the Supabase dashboard, open **Connect**, select **Session pooler** and copy the URI. Replace the password placeholder with the URL-encoded database password.
 
@@ -154,7 +153,7 @@ Backend code is located in `backend/`.
 
 ## Testing
 
-Complete the Getting Started instructions and leave both Docker services running before executing the tests. Open a second terminal in the main project folder.
+Complete steps 1–3 of Getting Started and leave both Docker services running before executing the tests. Open a second terminal in the main project folder.
 
 ### Backend Tests (Django)
 
