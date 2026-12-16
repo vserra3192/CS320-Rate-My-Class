@@ -84,7 +84,7 @@ docker info
 
 ### 1. Clone the Repository
 
-Open a terminal and run the following commands to clone the `main` branch, which contains the team's integrated application code:
+Open a terminal and run the following commands to clone the repository:
 
 ```bash
 git clone  https://github.com/vserra3192/CS320-Rate-My-Class.git
@@ -96,17 +96,19 @@ cd CS320-Rate-My-Class
 
 #### Backend Configuration
 
-Create a file named `.env` in the root folder. Add the team's Supabase PostgreSQL connection string:
+Create a file named `.env` in the root folder and add the following environment variables:
 
 ```dotenv
 DATABASE_URL=your_database_connection_string
+DJANGO_SECRET_KEY=your_django_secret_key
 ```
-There is a provided .env.example file for reference. (omit .example in your file's extension)
-To find the session pooler string open the Supabase dashboard, click `Connect`, select `Direct Connection String` and switch connection method to `session pooler`. Keep type as URI. Under Shared Pooler is the connection string.
+A `.env.example` file is provided for reference. Keep both values private and never commit your `.env` file to GitHub.
+
+In the Supabase dashboard, open **Connect**, select **Session pooler** and copy the URI. Replace the password placeholder with the URL-encoded database password.
 
 #### Frontend Configuration
 
-Create a file named `.env.local` inside the `frontend/` 
+Create `frontend/.env.local` with all three values below. The example file only includes the API URL. Use the same Supabase project as the backend. Copy the project URL from **Connect** and the publishable key from **Settings → API Keys**. Use only the publishable key in the frontend.
 
 ```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:8000
@@ -123,7 +125,7 @@ In the root directory run:
 docker compose up --build
 ```
 
-Once the Docker container is up and running visit these URLs to run the program
+Leave both containers running. Open these URLs to check the application. If you change the environment files, stop the services and run the build command again.
 
 - Frontend: http://localhost:3000
 - Backend health check: http://localhost:8000/api/health/
@@ -151,7 +153,7 @@ Backend code is located in `backend/`.
 
 ## Testing
 
-Complete the Getting Started instructions and leave both Docker services running before executing the tests. Open a second terminal in the main project folder.
+Complete steps 1–3 of Getting Started and leave both Docker services running before executing the tests. Open a second terminal in the main project folder.
 
 ### Backend Tests (Django)
 
@@ -195,7 +197,7 @@ With the application still running at `http://localhost:3000`, execute:
 npx playwright test
 ```
 
-Playwright is configured to reuse the running frontend server during local testing. The results will be printed in the terminal. To open the interactive test UI or run a single test file:
+The sample tests in `example.spec.ts` also require internet access to playwright.dev. Playwright is configured to reuse the running frontend server during local testing. The results will be printed in the terminal. To open the interactive test UI or run a single test file:
 
 ```bash
 npx playwright test --ui
