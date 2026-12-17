@@ -1,0 +1,25 @@
+name: Playwright Mocked API Tests
+
+on:
+  pull_request:
+    branches: [main, master, dev]
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run mocked API browser tests
+        run: npx playwright test --config=playwright.api.config.ts --project=chromium
